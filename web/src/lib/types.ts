@@ -17,11 +17,13 @@ export interface SourceRecord {
   component: string;
   record_date: string | null;
   excerpt: string;
+  match_note: string | null;
   flags: {
     park_it?: boolean;
     park_outside?: boolean;
     ota_update?: boolean;
     action_number?: string | null;
+    replaced_by?: string | null;
     crash?: boolean;
     fire?: boolean;
     injuries?: number;
@@ -48,6 +50,7 @@ export interface CountResponse {
   total_crashes: number;
   total_fires: number;
   total_distinct_recalls: number;
+  possible_recalls: number;
   disclaimer: string;
   scope_note: string;
 }

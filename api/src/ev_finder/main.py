@@ -16,6 +16,7 @@ from ev_finder.qa_service import (
     AnswerGenerator,
     LangChainAnswerGenerator,
     LangChainQueryExtractor,
+    LLMUnavailableError,
     MissingLLMConfigError,
     QueryExtractor,
     RetrieverFn,
@@ -37,6 +38,13 @@ app.add_middleware(
 @app.exception_handler(MissingLLMConfigError)
 def _missing_llm_handler(_request: Request, exc: MissingLLMConfigError) -> JSONResponse:
     return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
+@app.exception_handler(LLMUnavailableError)
+def _llm_unavailable_handler(_request: Request, exc: LLMUnavailableError) -> JSONResponse:
+    return JSONResponse(
+        status_code=429 if exc.rate_limited else 503, content={"detail": str(exc)}
+    )
 
 
 @lru_cache(maxsize=1)

@@ -158,3 +158,28 @@ def test_summarize_answer_eval_gates() -> None:
     fail_summary = summarize_answer_eval([ok_res, bad_f, ref_ok], generator_model="g", judge_model="j")
     assert fail_summary.gate_passed is False
     assert fail_summary.faithfulness_mean == 0.5
+
+
+def _response(**kw: object) -> AskResponse:
+    base: dict = dict(status="answered", intent="search", answer="Claim [11572251].",
+                      extracted_query=ExtractedQuery(make="HYUNDAI", model="IONIQ 5"),
+                      complaints=[_src("complaint", "11572251")], cited_ids=["11572251"])
+    return AskResponse(**{**base, **kw})
+
+
+def test_rejected_answer_never_counts_as_a_pass() -> None:
+    rejected = _response(status="rejected", answer="Not shown.", cited_ids=[])
+    refusal = AnswerEvalCase(id="r", case_type="unanswerable", question="q")
+    injection = AnswerEvalCase(id="i", case_type="prompt_injection", question="q")
+    assert evaluate_answer_case(refusal, rejected).refusal_ok is False
+    assert evaluate_answer_case(injection, rejected).injection_ok is False
+
+
+def test_denying_or_missing_known_records_scores_zero() -> None:
+    supported = lambda q, r: FaithfulnessJudgment(claims=[ClaimVerdict(claim="c", supported=True)])
+    complaint = AnswerEvalCase(id="a", case_type="search_recall", question="q",
+                               expected_complaint_ids=["11783423"])
+    recall = AnswerEvalCase(id="b", case_type="search_recall", question="q",
+                            expected_recall_ids=["24V868000"])
+    assert evaluate_answer_case(complaint, _response(), judge_fn=supported).faithfulness_score == 0.0
+    assert evaluate_answer_case(recall, _response(), judge_fn=supported).faithfulness_score == 0.0

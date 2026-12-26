@@ -73,6 +73,7 @@ class SourceRecord(BaseModel):
     record_date: str | None = None
     excerpt: str
     flags: dict[str, Any] = Field(default_factory=dict)
+    match_note: str | None = None
 
 
 class YearCountDTO(BaseModel):
@@ -94,6 +95,7 @@ class CountResponse(BaseModel):
     total_crashes: int
     total_fires: int
     total_distinct_recalls: int
+    possible_recalls: int = 0
     disclaimer: str
     scope_note: str
 

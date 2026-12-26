@@ -22,7 +22,7 @@ export function CountsPanel({ counts }: { counts: CountResponse }) {
             </span>
           </div>
           <span className="rounded-full bg-black/[0.045] px-3 py-0.5 text-[12.5px] font-medium text-[#515154]">
-            Exact SQL · {counts.make} {counts.model}
+            {counts.make} {counts.model}
           </span>
         </div>
 

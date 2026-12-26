@@ -19,12 +19,18 @@ export async function askQuestion(
   payload: AskRequest,
   signal?: AbortSignal
 ): Promise<AskResponse> {
-  const res = await fetch(`${API_BASE}/ask`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-    signal,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/ask`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    throw new Error("Can't reach the EVidence server. Check that it is running.");
+  }
   if (!res.ok) {
     let detail = `Request failed (HTTP ${res.status}).`;
     try {

@@ -166,15 +166,10 @@ export default function HomePage() {
     });
     setHighlighted({ turnId, recordId });
     window.setTimeout(() => {
-      document
-        .getElementById(`source-${recordId}`)
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }, 60);
-    window.setTimeout(() => {
       setHighlighted((cur) =>
         cur?.turnId === turnId && cur?.recordId === recordId ? null : cur
       );
-    }, 1800);
+    }, 2600);
   }, []);
 
   return (
@@ -325,7 +320,7 @@ export default function HomePage() {
                           <div className="mb-4 flex items-center gap-2 text-[13px] font-medium text-[#515154]">
                             <AppleSpinner className="h-3.5 w-3.5 text-[#0071e3]" />
                             <span>
-                              Searching NHTSA records &amp; verifying citations…
+                              Searching NHTSA records &amp; checking sources…
                             </span>
                           </div>
                           <div className="space-y-2.5">
@@ -350,7 +345,7 @@ export default function HomePage() {
                           />
                           <div>
                             <p className="font-semibold">
-                              Unable to reach EV Problem Finder API
+                              EVidence couldn't answer
                             </p>
                             <p className="mt-0.5 text-[13px] opacity-90">
                               {turn.error}
@@ -376,8 +371,10 @@ export default function HomePage() {
                                     aria-hidden="true"
                                   />
                                   {resp.intent === "count"
-                                    ? "Verified SQL Count"
-                                    : `${resp.cited_ids.length} Cited Sources Verified`}
+                                    ? "Counted from NHTSA Records"
+                                    : resp.cited_ids.length > 0
+                                      ? `${resp.cited_ids.length} Source${resp.cited_ids.length === 1 ? "" : "s"} Cited`
+                                      : "Answered"}
                                 </span>
                               )}
                               {resp.status === "needs_vehicle" && (
@@ -404,7 +401,7 @@ export default function HomePage() {
                                     className="h-3.5 w-3.5"
                                     aria-hidden="true"
                                   />
-                                  Answer Rejected by Guardrail
+                                  Answer Not Shown
                                 </span>
                               )}
 
@@ -438,7 +435,13 @@ export default function HomePage() {
 
                           {/* Rejection audit warnings */}
                           {resp.warnings.length > 0 && (
-                            <div className="mt-3 rounded-xl border border-[#fecaca]/80 bg-[#fef2f2] px-3.5 py-2 text-[12.5px] text-[#b91c1c]">
+                            <div
+                              className={`mt-3 rounded-xl border px-3.5 py-2 text-[12.5px] ${
+                                resp.status === "rejected"
+                                  ? "border-[#fecaca]/80 bg-[#fef2f2] text-[#b91c1c]"
+                                  : "border-black/[0.06] bg-[#fbfbfd] text-[#515154]"
+                              }`}
+                            >
                               {resp.warnings.join(" · ")}
                             </div>
                           )}

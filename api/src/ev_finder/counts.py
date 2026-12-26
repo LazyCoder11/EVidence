@@ -6,6 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from ev_finder.citations import COUNTS_DISCLAIMER
+from ev_finder.vehicles import resolve_vehicle
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,8 @@ class CountResult:
     last_synced_at: datetime | None
     disclaimer: str = COUNTS_DISCLAIMER
     scope_note: str = ""
+    # Filed under the main model without naming this variant, so not in the totals
+    possible_recalls: int = 0
 
 
 def get_vehicle_last_synced_at(
@@ -120,7 +123,14 @@ def count_by_year(
         c_params,
     ).mappings().one()
 
-    r_where = ["rv.make = :make", "rv.model = :model"]
+    vehicle = resolve_vehicle(canon_make, canon_model)
+    family = vehicle.family if vehicle else None
+    family_sql = "rv.model = :fam_model AND rv.model_year >= :fam_year"
+    model_sql = "rv.model = :model"
+    if family:
+        model_sql = f"(rv.model = :model OR ({family_sql} AND r.summary ~* :fam_names))"
+
+    r_where = ["rv.make = :make", model_sql]
     r_params: dict[str, Any] = {"make": canon_make, "model": canon_model}
     if model_year is not None:
         r_where.append("rv.model_year = :model_year")
@@ -133,6 +143,10 @@ def count_by_year(
             "concat_ws(' ', r.component, r.summary, r.consequence, r.remedy) ILIKE :kw_pat"
         )
         r_params["kw_pat"] = f"%{kw_filter}%"
+    if family:
+        r_params.update(
+            fam_model=family.model, fam_year=family.first_year, fam_names=family.names_variant
+        )
     r_where_sql = " AND ".join(r_where)
 
     recall_rows = session.execute(
@@ -163,6 +177,27 @@ def count_by_year(
         ).scalar()
         or 0
     )
+
+    possible_recalls = 0
+    if family:
+        possible_where = " AND ".join(
+            [w if w != model_sql else f"{family_sql} AND r.summary !~* :fam_names" for w in r_where]
+        )
+        possible_params = {k: v for k, v in r_params.items() if k != "model"}
+        possible_recalls = int(
+            session.execute(
+                text(
+                    f"""
+                    SELECT COUNT(DISTINCT rv.campaign_number)
+                    FROM recall_vehicles rv
+                    JOIN recalls r ON r.campaign_number = rv.campaign_number
+                    WHERE {possible_where}
+                    """
+                ),
+                possible_params,
+            ).scalar()
+            or 0
+        )
 
     by_year: dict[int, dict[str, int]] = {}
     for row in complaint_rows:
@@ -220,4 +255,5 @@ def count_by_year(
         total_distinct_recalls=total_distinct_recalls,
         last_synced_at=last_synced_at,
         scope_note=scope,
+        possible_recalls=possible_recalls,
     )

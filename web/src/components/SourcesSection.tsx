@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { FileText, Info, ShieldCheck } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { SourceRecord } from "@/lib/types";
 import { EASE_APPLE, SPRING_SNAPPY } from "./MotionPrimitives";
 import { SourceCard } from "./SourceCard";
@@ -29,6 +29,11 @@ export function SourcesSection({
   onToggleId,
 }: SourcesSectionProps) {
   const [tab, setTab] = useState<TabKey>("all");
+
+  // A cited record may be hidden by the current tab, so show everything first.
+  useEffect(() => {
+    if (highlightedId) setTab("all");
+  }, [highlightedId]);
 
   if (recalls.length === 0 && complaints.length === 0 && !recallNotice) {
     return null;

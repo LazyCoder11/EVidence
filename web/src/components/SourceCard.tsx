@@ -9,6 +9,7 @@ import {
   Flame,
   ShieldCheck,
 } from "lucide-react";
+import { useEffect, useRef } from "react";
 import type { SourceRecord } from "@/lib/types";
 import { EASE_APPLE, SPRING_FLUID } from "./MotionPrimitives";
 
@@ -34,9 +35,20 @@ export function SourceCard({
       ? record.model_years.join(", ")
       : String(record.model_year);
 
+  // The card scrolls itself, so a citation always opens the card in its own answer.
+  const cardRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!highlighted) return;
+    // Wait for the card to finish opening: a layout change cancels smooth scrolling.
+    const timer = window.setTimeout(() => {
+      cardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 380);
+    return () => window.clearTimeout(timer);
+  }, [highlighted]);
+
   return (
     <motion.article
-      id={`source-${record.record_id}`}
+      ref={cardRef}
       layout="position"
       initial={{ opacity: 0, y: 12, filter: "blur(8px)", scale: 0.99 }}
       animate={{ opacity: 1, y: 0, filter: "blur(0px)", scale: 1 }}
@@ -80,6 +92,11 @@ export function SourceCard({
               {record.record_date ? ` · ${record.record_date}` : ""}
             </span>
 
+            {record.flags.replaced_by && (
+              <span className="inline-flex items-center rounded-full border border-black/[0.12] bg-[#f5f5f7] px-2 py-0.5 text-[11px] font-semibold text-[#515154]">
+                Replaced by {record.flags.replaced_by}
+              </span>
+            )}
             {parkAlert && (
               <span className="inline-flex items-center gap-1 rounded-full border border-[#fecaca] bg-[#fef2f2] px-2 py-0.5 text-[11px] font-semibold text-[#b91c1c]">
                 <AlertTriangle className="h-3 w-3" aria-hidden="true" />
@@ -109,6 +126,12 @@ export function SourceCard({
           <p className="mt-1.5 truncate text-[13px] font-medium tracking-[0.015em] text-[#515154]">
             {record.component}
           </p>
+
+          {record.match_note && (
+            <p className="mt-1 text-[13px] leading-[1.5] text-[#92400e]">
+              {record.match_note}
+            </p>
+          )}
 
           {!expanded && (
             <p className="mt-1 line-clamp-2 text-[14.5px] leading-[1.54] tracking-[0.012em] text-[#515154]">

@@ -1,6 +1,6 @@
 # EVidence: troubleshooting agent implementation plan
 
-Written 2026-12-26. Status: proposed, nothing here is built yet.
+Written 2026-12-26. Status: Phases 0 and 1 are built and tested. Two items remain: applying migrations 0002 and 0003 to the live database, and rerunning the accuracy evals once the AI limit allows.
 
 ## 1. What we are building
 
@@ -26,7 +26,7 @@ Zero mistakes can't be guaranteed. The design goal is that every claim has a che
 
 ```
 Owner's message
-  1. Identify the car         code + alias table; ask if unclear
+  1. Identify the car         code + known names; ask if unclear
   2. Danger check             fixed rules; can stop the flow here
   3. Recall lookup            SQL, never AI
   4. Match known issues       search over reviewed issue cards
@@ -67,13 +67,13 @@ The bulletin files hold a summary of up to 4,000 characters plus car, date, comp
 
 | Table | Purpose |
 |---|---|
-| `vehicle_aliases` | Maps "Bolt", "IONIQ5" and NHTSA names such as "MODEL 3 (ALL VARIANTS)" to one car |
 | `service_bulletins`, `bulletin_vehicles` | Bulletins and the cars they cover |
 | `investigations` | NHTSA investigations and any linked recall |
-| `recall_replacements` | Which recall replaced which |
 | `issue_cards` | One known issue, with version and review status |
 | `issue_evidence` | Links each statement on a card to its source record |
 | `troubleshooting_cases` | Steps and outcome of a session; no VINs or contact details |
+
+Two things planned as tables are code instead, because they are small and easy to test: car names (`vehicles.py`) and replaced recalls, which are read from NHTSA's own wording.
 
 ### Issue card
 Each card holds: affected cars and years, symptoms, warning messages, questions that separate it from similar issues, danger level, likely cause, safe owner checks, official repair, related recalls and bulletins, what to tell the dealer, reviewer and review date.
@@ -110,8 +110,9 @@ Each phase ends with something working and tested. We don't start the next one u
 **Done when:** every item has a test that failed before the fix and passes after it.
 
 ### Phase 2: Complete the data
-- Load 2025 Model 3 complaints (NHTSA has 132), 2026 models and the 2017–2019 Bolt EV.
+- Load 2025 Model 3 complaints (NHTSA has 132, filed under "MODEL 3 (ALL VARIANTS)"), 2026 models and the 2017–2019 Bolt EV.
 - Load service bulletins and investigations for the five models.
+- Limit how many recalls are sent to the AI for cars with many, such as the Model 3 (33).
 - Remove VINs, emails and phone numbers from complaint text, including indexed copies.
 - Add a scheduled sync that warns when a car unexpectedly returns zero records.
 
@@ -192,8 +193,7 @@ Rules:
 
 | Needed | By |
 |---|---|
-| Approval to start Phases 0 and 1, including Git commits | Now |
-| Change the Neon password that was shared in chat, and update `.env` | Now |
+| Approval to apply migrations 0002 and 0003 to the live database | Now |
 | Approval to download three NHTSA files: two bulletin files (2020–2024 and 2025–2026) and the investigations file | Phase 2 |
 | Approval to reload live data after a backup | Phase 2 |
 | An EV technician to review cards | Phase 3 |

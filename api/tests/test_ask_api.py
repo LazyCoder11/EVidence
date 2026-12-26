@@ -6,11 +6,11 @@ from fastapi.testclient import TestClient
 from langchain_core.documents import Document
 from sqlalchemy import Engine
 
-from ev_finder.citations import COUNTS_DISCLAIMER, NO_EVIDENCE_MESSAGE
+from ev_finder.citations import COUNTS_DISCLAIMER
 from ev_finder.db import make_session_factory
 from ev_finder.main import app, get_db, get_extractor, get_generator, get_retriever
 from ev_finder.qa_schemas import ExtractedQuery
-from ev_finder.qa_service import MissingLLMConfigError
+from ev_finder.qa_service import LangChainAnswerGenerator, MissingLLMConfigError
 
 
 class FakeExtractor:
@@ -195,25 +195,6 @@ def test_ask_rejects_unsafe_safety_verdict(client_env: Any) -> None:
     assert any("safety_verdict" in w for w in body["warnings"])
 
 
-def test_ask_no_evidence_includes_loaded_scope_and_sync_date(client_env: Any) -> None:
-    client, _ = client_env
-    gen = FakeGenerator("Should never run")
-    app.dependency_overrides[get_extractor] = lambda: FakeExtractor(
-        ExtractedQuery(make="HYUNDAI", model="IONIQ 5 N", model_year=2025, intent="search")
-    )
-    app.dependency_overrides[get_generator] = lambda: gen
-    app.dependency_overrides[get_retriever] = lambda: (lambda q, text: [])
-
-    res = client.post("/ask", json={"question": "Any recalls on 2025 Ioniq 5 N?"})
-    assert res.status_code == 200
-    body = res.json()
-    assert body["status"] == "no_evidence"
-    assert NO_EVIDENCE_MESSAGE in body["answer"]
-    assert "loaded NHTSA data" in body["recall_notice"]
-    assert "2026-12-25" in body["recall_notice"]
-    assert gen.calls == []
-
-
 def test_ask_returns_503_when_llm_not_configured(client_env: Any) -> None:
     client, _ = client_env
 
@@ -226,3 +207,173 @@ def test_ask_returns_503_when_llm_not_configured(client_env: Any) -> None:
 
     res = client.post("/ask", json={"question": "2022 Ioniq 5 recalls?"})
     assert res.status_code == 503
+
+
+COMPLAINT = Document(
+    page_content="Source: NHTSA Complaint\n\nBraking felt weak.",
+    metadata={
+        "source_type": "complaint", "record_id": "11700001", "make": "HYUNDAI",
+        "model": "IONIQ 5 N", "model_year": 2025, "component": "SERVICE BRAKES",
+    },
+)
+
+
+def _ask(client: TestClient, question: str, extracted: ExtractedQuery, answer: Any,
+         docs: list[Document] | None = None, **body: Any) -> tuple[Any, Any]:
+    gen = answer if not isinstance(answer, str) else FakeGenerator(answer)
+    app.dependency_overrides[get_extractor] = lambda: FakeExtractor(extracted)
+    app.dependency_overrides[get_generator] = lambda: gen
+    app.dependency_overrides[get_retriever] = lambda: (
+        lambda q, text: [(d, 0.9) for d in (docs or [])]
+    )
+    return client.post("/ask", json={"question": question, **body}), gen
+
+
+def test_ioniq_5n_question_finds_recalls_filed_under_ioniq_5(client_env: Any) -> None:
+    client, _ = client_env
+    res, gen = _ask(
+        client, "Are there any recalls on the 2025 Hyundai Ioniq 5 N?",
+        ExtractedQuery(make="HYUNDAI", model="IONIQ 5 N", model_year=2025),
+        "- Braking may be reduced with left-foot braking. [25V235000]",
+    )
+    body = res.json()
+    assert body["status"] == "answered"
+    recalls = {r["record_id"]: r for r in body["recalls"]}
+    # Two name the N; 25V482000 covers "2025 IONIQ 5" and may include it.
+    assert list(recalls) == ["25V235000", "25V482000", "25V065000"]
+    assert body["recall_notice"] is None
+    assert "names the IONIQ 5 N" in recalls["25V235000"]["match_note"]
+    assert "may" in recalls["25V482000"]["match_note"]
+    assert "25V482000" in gen.calls[0][1]
+
+
+def test_question_wording_beats_a_wrong_model_from_the_ai(client_env: Any) -> None:
+    client, _ = client_env
+    res, _ = _ask(
+        client, "Any recalls on the 2025 Ioniq 5 N?",
+        ExtractedQuery(make="HYUNDAI", model="IONIQ 5", model_year=2025),
+        "- Braking may be reduced. [25V235000]",
+    )
+    assert res.json()["extracted_query"]["model"] == "IONIQ 5 N"
+
+
+def test_short_model_name_is_understood(client_env: Any) -> None:
+    client, _ = client_env
+    res, _ = _ask(
+        client, "model3 recalls 2022", ExtractedQuery(make="TESLA", model="MODEL3", model_year=2022),
+        "- The Boombox recall applies. [22V235000]",
+    )
+    assert res.json()["extracted_query"]["model"] == "MODEL 3"
+    assert {r["record_id"] for r in res.json()["recalls"]} == {"22V235000", "22V063000"}
+
+
+def test_car_we_do_not_cover_is_said_plainly(client_env: Any) -> None:
+    client, _ = client_env
+    res, gen = _ask(
+        client, "Are there recalls for the 2023 Rivian R1S?",
+        ExtractedQuery(make="RIVIAN", model="R1S", model_year=2023), "unused",
+    )
+    body = res.json()
+    assert body["status"] == "no_evidence"
+    assert "doesn't cover the RIVIAN R1S" in body["answer"]
+    assert "doesn't mean" in body["answer"]
+    assert gen.calls == []
+
+
+def test_comparison_with_another_brand_still_asks_for_one_car(client_env: Any) -> None:
+    client, _ = client_env
+    res, _ = _ask(client, "Compare the 2023 Ioniq 5 against the 2023 Kia EV6.",
+                  ExtractedQuery(), "unused")
+    assert res.json()["status"] == "needs_vehicle"
+
+
+def test_true_no_recall_answer_is_shown_not_rejected(client_env: Any) -> None:
+    client, sf = client_env
+    # A Model 3 year with a successful sync but no recalls
+    res, _ = _ask(
+        client, "Any recalls on the 2024 Model 3?",
+        ExtractedQuery(make="TESLA", model="MODEL 3", model_year=2024),
+        "No recall found in the loaded NHTSA data.", docs=[COMPLAINT],
+    )
+    body = res.json()
+    assert body["status"] == "no_evidence"
+    assert "No recall found" in body["answer"]
+    assert "2026-12-25" in body["recall_notice"]
+
+
+def test_uncited_claim_is_removed_and_reported(client_env: Any) -> None:
+    client, _ = client_env
+    res, _ = _ask(
+        client, "2022 Ioniq 5 ICCU?", ExtractedQuery(make="HYUNDAI", model="IONIQ 5", model_year=2022),
+        "- The ICCU may fail. [24V868000]\n- Every car will break within a year.",
+    )
+    body = res.json()
+    assert body["status"] == "answered"
+    assert "Every car" not in body["answer"]
+    assert body["warnings"] == ["1 statement without a source was removed."]
+
+
+def test_official_battery_remedy_is_not_blocked(client_env: Any) -> None:
+    client, _ = client_env
+    res, _ = _ask(
+        client, "2024 Ioniq 5 battery recall?",
+        ExtractedQuery(make="HYUNDAI", model="IONIQ 5", model_year=2024),
+        "- Dealers will replace the high voltage battery system assembly. [26V432000]",
+    )
+    assert res.json()["status"] == "answered"
+
+
+def test_replaced_recall_is_marked_and_listed_after_current_ones(client_env: Any) -> None:
+    client, _ = client_env
+    res, gen = _ask(
+        client, "2023 Ioniq 5 recalls", ExtractedQuery(make="HYUNDAI", model="IONIQ 5", model_year=2023),
+        "- ICCU recall. [24V868000]",
+    )
+    recalls = res.json()["recalls"]
+    assert [r["record_id"] for r in recalls] == ["26V432000", "24V868000", "24V204000"]
+    assert recalls[2]["flags"]["replaced_by"] == "24V868000"
+    assert recalls[1]["flags"]["replaced_by"] is None
+    assert "REPLACED BY 24V868000" in gen.calls[0][1]
+
+
+def test_ioniq_5n_count_separates_named_and_possible_recalls(client_env: Any) -> None:
+    client, _ = client_env
+    res, _ = _ask(client, "How many Ioniq 5 N recalls?",
+                  ExtractedQuery(make="HYUNDAI", model="IONIQ 5 N", intent="count"), "unused")
+    body = res.json()
+    assert body["counts"]["total_distinct_recalls"] == 2
+    assert "1 more recall filed under IONIQ 5" in body["answer"]
+    assert "No recall found" not in body["answer"]
+
+
+class _Busy(Exception):
+    status_code = 429
+
+
+class _BrokenModel:
+    def __init__(self, exc: Exception) -> None:
+        self._exc = exc
+
+    def invoke(self, _messages: Any) -> Any:
+        raise self._exc
+
+
+@pytest.mark.parametrize(("exc", "status", "words"), [
+    (_Busy("quota org_123"), 429, "limit"),
+    (RuntimeError("boom secret"), 503, "unavailable"),
+])
+def test_ai_service_failure_gives_a_clear_message(
+    client_env: Any, exc: Exception, status: int, words: str
+) -> None:
+    client, _ = client_env
+    question = "2022 Ioniq 5 ICCU?"
+    _ask(client, "warm up", ExtractedQuery(), "unused")
+    app.dependency_overrides[get_extractor] = lambda: FakeExtractor(
+        ExtractedQuery(make="HYUNDAI", model="IONIQ 5", model_year=2022))
+    app.dependency_overrides[get_generator] = lambda: LangChainAnswerGenerator(_BrokenModel(exc))
+    res = client.post("/ask", json={"question": question}, headers={"Origin": "http://localhost:3000"})
+    assert res.status_code == status
+    assert words in res.json()["detail"]
+    assert "secret" not in res.text and "org_123" not in res.text
+    # Without this header the browser hides the message and shows "Failed to fetch".
+    assert res.headers["access-control-allow-origin"] == "http://localhost:3000"

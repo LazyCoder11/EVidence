@@ -38,3 +38,9 @@ Release gate (from `AGENTS.md`):
 - `50+` human-labeled questions (`labeled_by` must not be `draft` / `unreviewed` / `model`)
 - Track `MRR` alongside `recall@8`
 - Never lower the gate or edit expected answers just to make a test pass.
+
+## Known limits of the saved results
+- The saved reports were made **before** the December 2026 fixes to vehicle matching and answer checks. Rerun them before quoting any score.
+- `golden.jsonl` has the same questions and expected IDs as `candidates_for_review.jsonl`, and search settings were tuned on it. Treat its scores as a development check, not proof of accuracy.
+- Both sets cover only the Ioniq 5 family, apart from one Bolt EUV case. New locked test cases are planned for Phase 3.
+- A rejected answer counts as a failure.

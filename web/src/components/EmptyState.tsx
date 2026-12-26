@@ -30,7 +30,7 @@ const PROMPTS = [
   },
   {
     icon: ShieldCheck,
-    title: "Check an unloaded recall",
+    title: "Ioniq 5 N recalls",
     question: "Are there any recalls on the 2025 Hyundai Ioniq 5 N?",
   },
 ];

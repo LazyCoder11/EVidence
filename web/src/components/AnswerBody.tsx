@@ -11,7 +11,7 @@ interface AnswerBodyProps {
 }
 
 const TOKEN_RE = /(\*\*[^*]+\*\*|\[[A-Za-z0-9,\s-]+\])/g;
-const ID_RE = /\b(\d{7,9}|\d{2}[A-Z]\d{6})\b/;
+const ID_RE = /\b(?:\d{7,9}|\d{2}[A-Z]\d{6})\b/g;
 
 function renderInline(
   line: string,
@@ -29,31 +29,32 @@ function renderInline(
     }
     if (part.startsWith("[") && part.endsWith("]")) {
       const inner = part.slice(1, -1).toUpperCase();
-      const match = inner.match(ID_RE);
-      if (match) {
-        const rid = match[1];
-        const isRecall = recallIds.has(rid);
-        return (
-          <motion.button
-            key={idx}
-            type="button"
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => onCitationClick?.(rid)}
-            title={
-              isRecall
-                ? `Jump to Official Recall ${rid}`
-                : `Jump to Owner Report ${rid}`
-            }
-            className={`apple-focus mx-0.5 inline-flex items-center rounded-full border px-2.5 py-0.5 align-baseline text-[12.5px] font-medium tracking-[0.02em] tabular-nums transition-colors ${
-              isRecall
-                ? "border-[#bfdbfe] bg-[#eff6ff] text-[#0a58ca] hover:bg-[#dbeafe]"
-                : "border-[#fde68a] bg-[#fffbeb] text-[#92400e] hover:bg-[#fef3c7]"
-            }`}
-          >
-            {rid}
-          </motion.button>
-        );
+      const ids = inner.match(ID_RE) ?? [];
+      if (ids.length > 0) {
+        return ids.map((rid) => {
+          const isRecall = recallIds.has(rid);
+          return (
+            <motion.button
+              key={`${idx}-${rid}`}
+              type="button"
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => onCitationClick?.(rid)}
+              title={
+                isRecall
+                  ? `Jump to Official Recall ${rid}`
+                  : `Jump to Owner Report ${rid}`
+              }
+              className={`apple-focus mx-0.5 inline-flex items-center rounded-full border px-2.5 py-0.5 align-baseline text-[12.5px] font-medium tracking-[0.02em] tabular-nums transition-colors ${
+                isRecall
+                  ? "border-[#bfdbfe] bg-[#eff6ff] text-[#0a58ca] hover:bg-[#dbeafe]"
+                  : "border-[#fde68a] bg-[#fffbeb] text-[#92400e] hover:bg-[#fef3c7]"
+              }`}
+            >
+              {rid}
+            </motion.button>
+          );
+        });
       }
     }
     return <span key={idx}>{part}</span>;

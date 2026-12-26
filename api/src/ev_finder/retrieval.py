@@ -1,15 +1,16 @@
 import math
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
 from langchain_core.documents import Document
-from sqlalchemy import Engine, func, select, text
+from sqlalchemy import Engine, and_, func, or_, select, text
 from sqlalchemy.orm import Session
 
 from ev_finder.models import Recall, RecallVehicle, SyncRun
+from ev_finder.vehicles import VEHICLES, RecallFamily, names_only_variant, resolve_vehicle
 from ev_finder.vector_store import (
     CONTENT_COLUMN,
     EMBEDDING_COLUMN,
@@ -268,6 +269,48 @@ class RecallLookupResult:
     model_years_by_campaign: dict[str, list[int]]
     last_synced_at: datetime | None
     has_successful_sync: bool
+    # Why a recall is shown when NHTSA files it under a related model
+    match_notes: dict[str, str] = field(default_factory=dict)
+    # Old campaign number -> the campaign that replaced it
+    replaced_by: dict[str, str] = field(default_factory=dict)
+
+
+_CAMPAIGN = r"(\d{2}[VTE])-?(\d{3})(?:000)?"
+_REPLACED_BY_RE = re.compile(rf"\b(?:replaced|superseded)\s+by\b[^.]{{0,60}}?\b{_CAMPAIGN}\b", re.I)
+_REPLACES_RE = re.compile(rf"\b(?:replaces|supersedes)\b[^.]{{0,60}}?\b{_CAMPAIGN}\b", re.I)
+
+
+def find_replaced_recalls(recalls: list[Recall]) -> dict[str, str]:
+    """Read replacements from NHTSA's own wording, e.g. "replaced by ... 24V-868"."""
+    replaced: dict[str, str] = {}
+    for rec in recalls:
+        body = f"{rec.summary} {rec.remedy}"
+        for prefix, number in _REPLACED_BY_RE.findall(body):
+            replaced[rec.campaign_number] = f"{prefix.upper()}{number}000"
+        for prefix, number in _REPLACES_RE.findall(body):
+            replaced.setdefault(f"{prefix.upper()}{number}000", rec.campaign_number)
+    return replaced
+
+
+def _match_note(
+    recall: Recall, *, model: str, family: RecallFamily | None, filed_as: set[str]
+) -> str | None:
+    if family and model not in filed_as:
+        if re.search(family.names_variant, recall.summary, re.I):
+            return f"This recall names the {model}. NHTSA files it under {family.model}."
+        return (
+            f"Filed under {family.model} without naming the {model}. "
+            "It may or may not apply: check the VIN with NHTSA."
+        )
+    if not family:
+        for vehicle in VEHICLES:
+            if (
+                vehicle.family
+                and vehicle.family.model == model
+                and names_only_variant(vehicle.family, recall.summary)
+            ):
+                return f"This recall names only the {vehicle.model}."
+    return None
 
 
 def lookup_recalls_sql(
@@ -281,13 +324,22 @@ def lookup_recalls_sql(
     canon_make = make.strip().upper()
     canon_model = model.strip().upper()
 
-    stmt = (
-        select(Recall, RecallVehicle.model_year)
-        .join(RecallVehicle, RecallVehicle.campaign_number == Recall.campaign_number)
-        .where(
-            RecallVehicle.make == canon_make,
-            RecallVehicle.model == canon_model,
+    vehicle = resolve_vehicle(canon_make, canon_model)
+    family = vehicle.family if vehicle else None
+
+    filed_under = RecallVehicle.model == canon_model
+    if family:
+        filed_under = or_(
+            filed_under,
+            and_(
+                RecallVehicle.model == family.model,
+                RecallVehicle.model_year >= family.first_year,
+            ),
         )
+    stmt = (
+        select(Recall, RecallVehicle.model_year, RecallVehicle.model)
+        .join(RecallVehicle, RecallVehicle.campaign_number == Recall.campaign_number)
+        .where(RecallVehicle.make == canon_make, filed_under)
     )
     if model_year is not None:
         stmt = stmt.where(RecallVehicle.model_year == int(model_year))
@@ -299,11 +351,14 @@ def lookup_recalls_sql(
 
     seen: dict[str, Recall] = {}
     years_map: dict[str, list[int]] = {}
-    for recall, yr in session.execute(stmt):
+    filed_as: dict[str, set[str]] = {}
+    for recall, yr, filed_model in session.execute(stmt):
         if recall.campaign_number not in seen:
             seen[recall.campaign_number] = recall
             years_map[recall.campaign_number] = []
-        years_map[recall.campaign_number].append(int(yr))
+        filed_as.setdefault(recall.campaign_number, set()).add(filed_model)
+        if int(yr) not in years_map[recall.campaign_number]:
+            years_map[recall.campaign_number].append(int(yr))
 
     sync_stmt = select(func.max(SyncRun.finished_at)).where(
         SyncRun.source_type == "recall",
@@ -315,9 +370,34 @@ def lookup_recalls_sql(
         sync_stmt = sync_stmt.where(SyncRun.model_year == int(model_year))
     last_synced_at = session.scalar(sync_stmt)
 
+    recalls = list(seen.values())
+    replaced_by = find_replaced_recalls(recalls)
+    notes = {
+        r.campaign_number: note
+        for r in recalls
+        if (
+            note := _match_note(
+                r, model=canon_model, family=family, filed_as=filed_as[r.campaign_number]
+            )
+        )
+    }
+
+    # Recalls that name this car come first and replaced ones last; ties keep date order.
+    def _order(r: Recall) -> tuple[bool, bool]:
+        possible_only = bool(
+            family
+            and canon_model not in filed_as[r.campaign_number]
+            and not re.search(family.names_variant, r.summary, re.I)
+        )
+        return r.campaign_number in replaced_by, possible_only
+
+    recalls.sort(key=_order)
+
     return RecallLookupResult(
-        recalls=list(seen.values()),
+        recalls=recalls,
         model_years_by_campaign=years_map,
         last_synced_at=last_synced_at,
         has_successful_sync=last_synced_at is not None,
+        match_notes=notes,
+        replaced_by=replaced_by,
     )
