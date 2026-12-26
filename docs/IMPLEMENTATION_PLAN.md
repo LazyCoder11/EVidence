@@ -1,6 +1,6 @@
 # EVidence: troubleshooting agent implementation plan
 
-Written 2026-12-26. Status: Phases 0 and 1 are built and tested. Two items remain: applying migrations 0002 and 0003 to the live database, and rerunning the accuracy evals once the AI limit allows.
+Written 2026-12-26. Status: Phases 0 and 1 are built and tested. Migrations 0002 and 0003 were applied to the live database on 2026-12-26. One item remains: rerunning the accuracy evals once the AI limit allows.
 
 ## 1. What we are building
 
@@ -193,7 +193,6 @@ Rules:
 
 | Needed | By |
 |---|---|
-| Approval to apply migrations 0002 and 0003 to the live database | Now |
 | Approval to download three NHTSA files: two bulletin files (2020–2024 and 2025–2026) and the investigations file | Phase 2 |
 | Approval to reload live data after a backup | Phase 2 |
 | An EV technician to review cards | Phase 3 |
