@@ -19,3 +19,6 @@ next-env.d.ts
 
 # Local test database
 .testdb/
+
+# Downloaded NHTSA source files
+/data/
