@@ -1,0 +1,76 @@
+{
+  "count": 3,
+  "message": "Results returned successfully",
+  "results": [
+    {
+      "odiNumber": 11734481,
+      "manufacturer": "Hyundai Motor America",
+      "crash": false,
+      "fire": false,
+      "numberOfInjuries": 1,
+      "numberOfDeaths": 0,
+      "dateOfIncident": "04/26/2026",
+      "dateComplaintFiled": "04/29/2026",
+      "components": "ELECTRICAL SYSTEM,UNKNOWN OR OTHER",
+      "summary": "While the vehicle was parked in a garage and charging overnight, I briefly went to the vehicle to retrieve an item from the back seat. I was barefoot at the time. I opened the driver‑side rear door and reached inside with my right hand while my left hand was near the upper door area where the door seal is located. When my left hand grazed the door frame, it felt unusually sharp. When I touched the area again to determine what was sharp, I received a significant electric shock. There were no warning lights, messages, or prior symptoms before the incident. The presence of electrical current on an exterior door surface poses a safety risk during normal vehicle use.",
+      "products": [
+        {
+          "type": "Vehicle",
+          "productYear": "2022",
+          "productMake": "HYUNDAI",
+          "productModel": "IONIQ 5",
+          "manufacturer": "Hyundai Motor America"
+        }
+      ]
+    },
+    {
+      "odiNumber": 11533911,
+      "manufacturer": "Hyundai Motor America",
+      "crash": false,
+      "fire": false,
+      "numberOfInjuries": 0,
+      "numberOfDeaths": 0,
+      "dateOfIncident": "01/25/2023",
+      "dateComplaintFiled": "07/23/2023",
+      "components": "TRAILER HITCHES",
+      "summary": "The Draw-tite 76589 was purchased through Uhaul Canada for my 2022 Ioniq5. After a few months of use with a light trailer according to the specifications of Hyundai, Uhaul and Drawtite, it tore of a part of the vehicles frame.  After the inspection at U-Haul and Hyundai dealership, they concluded that the problem occured because the hitch wasn't designed to mount on the specified by Hyundai mounting spot, hence it caused the damage. There are many cases like that on Ioniq5 forum as well as at different hitch installing companies who used this model. This model is now discontinued, although still sold, and was replaced by a 76632 model which mounts to the right location. Horizon Global did not contact the customers, not their distributors/dealers and doesn't compensate the customers who contacted them. After 7 months I still have the hitch on the car if you want to inspect it.",
+      "products": [
+        {
+          "type": "Vehicle",
+          "productYear": "2022",
+          "productMake": "HYUNDAI",
+          "productModel": "IONIQ 5",
+          "manufacturer": "Hyundai Motor America"
+        },
+        {
+          "type": "Vehicle",
+          "productYear": "9999",
+          "productMake": "TBD",
+          "productModel": "TBD",
+          "manufacturer": "ODI Demo Co"
+        }
+      ]
+    },
+    {
+      "odiNumber": 11714337,
+      "manufacturer": "Hyundai Motor America",
+      "crash": false,
+      "fire": false,
+      "numberOfInjuries": 0,
+      "numberOfDeaths": 0,
+      "dateOfIncident": "12/31/1969",
+      "dateComplaintFiled": "01/29/2026",
+      "components": "ELECTRICAL SYSTEM",
+      "summary": "Unknown or ICCU car constantly has 12v battery probably and requires a jump start 1 to 2 times a month. The dealership can diagnose the issue cause the problem has to happen at the dealership and they can't replicate it. I've left my car there for 2 weeks and they couldnt replicate it. When I get it back, with in 2 weeks the car has the 12 volt issue and then fails. We tried to do what the dealership asks, tow it in, but that can't be done without the battery being reset and then they can't replicate the error.",
+      "products": [
+        {
+          "type": "Vehicle",
+          "productYear": "2023",
+          "productMake": "HYUNDAI",
+          "productModel": "IONIQ 5",
+          "manufacturer": "Hyundai Motor America"
+        }
+      ]
+    }
+  ]
+}

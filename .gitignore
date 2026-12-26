@@ -1,0 +1,24 @@
+# Secrets
+.env
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Web
+node_modules/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local test database
+.testdb/
+
+# Bundled Apple font (not licensed for web use)
+web/public/fonts/

@@ -1,0 +1,1479 @@
+{
+  "k": 8,
+  "total_questions": 55,
+  "human_labeled_count": 55,
+  "recall_at_k": 0.8909090909090909,
+  "mrr": 0.7233333333333333,
+  "hit_rate": 0.9454545454545454,
+  "gate_threshold": 0.85,
+  "gate_passed": true,
+  "warnings": [],
+  "by_category": {
+    "adas_acceleration": {
+      "count": 7,
+      "recall@8": 0.8571,
+      "mrr": 0.6833,
+      "hit_rate": 1.0
+    },
+    "battery_fire_thermal": {
+      "count": 5,
+      "recall@8": 0.9,
+      "mrr": 0.7667,
+      "hit_rate": 1.0
+    },
+    "brakes_rollaway": {
+      "count": 6,
+      "recall@8": 0.9167,
+      "mrr": 0.5278,
+      "hit_rate": 1.0
+    },
+    "charging_port": {
+      "count": 7,
+      "recall@8": 0.9286,
+      "mrr": 0.7262,
+      "hit_rate": 1.0
+    },
+    "ioniq5_n": {
+      "count": 2,
+      "recall@8": 1.0,
+      "mrr": 0.4167,
+      "hit_rate": 1.0
+    },
+    "lighting_controls": {
+      "count": 4,
+      "recall@8": 1.0,
+      "mrr": 0.4792,
+      "hit_rate": 1.0
+    },
+    "power_loss_iccu": {
+      "count": 10,
+      "recall@8": 0.75,
+      "mrr": 0.7167,
+      "hit_rate": 0.8
+    },
+    "recalls": {
+      "count": 5,
+      "recall@8": 1.0,
+      "mrr": 1.0,
+      "hit_rate": 1.0
+    },
+    "restraints_airbags": {
+      "count": 2,
+      "recall@8": 1.0,
+      "mrr": 1.0,
+      "hit_rate": 1.0
+    },
+    "steering_suspension": {
+      "count": 4,
+      "recall@8": 0.75,
+      "mrr": 0.75,
+      "hit_rate": 0.75
+    },
+    "structure_liftgate": {
+      "count": 3,
+      "recall@8": 1.0,
+      "mrr": 1.0,
+      "hit_rate": 1.0
+    }
+  },
+  "items": [
+    {
+      "id": "ioniq5-001",
+      "category": "power_loss_iccu",
+      "question": "2022 Ioniq 5 sudden loss of power on I-95 at highway speed with loud thunk",
+      "expected_record_ids": [
+        "11572251"
+      ],
+      "retrieved_record_ids": [
+        "11572251",
+        "11539696",
+        "11720462",
+        "11523423",
+        "11507303",
+        "11648554",
+        "11647467",
+        "11524961"
+      ],
+      "matched_record_ids": [
+        "11572251"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-002",
+      "category": "power_loss_iccu",
+      "question": "2022 Ioniq 5 lost power three times at low speeds or stopped at a stop light",
+      "expected_record_ids": [
+        "11608839"
+      ],
+      "retrieved_record_ids": [
+        "11608839",
+        "11656232",
+        "11685549",
+        "11768588",
+        "11581623",
+        "11527874",
+        "11645846",
+        "11572251"
+      ],
+      "matched_record_ids": [
+        "11608839"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-003",
+      "category": "power_loss_iccu",
+      "question": "2022 Ioniq 5 pop sound from rear and lost propulsion power",
+      "expected_record_ids": [
+        "11695346",
+        "11521187"
+      ],
+      "retrieved_record_ids": [
+        "11714329",
+        "11574394",
+        "11589593",
+        "11518368",
+        "11714610",
+        "11521187",
+        "11528080",
+        "11725058"
+      ],
+      "matched_record_ids": [
+        "11521187"
+      ],
+      "missed_record_ids": [
+        "11695346"
+      ],
+      "recall_at_k": 0.5,
+      "reciprocal_rank": 0.16666666666666666,
+      "first_hit_rank": 6
+    },
+    {
+      "id": "ioniq5-004",
+      "category": "power_loss_iccu",
+      "question": "2023 Ioniq 5 ICCU died a second time",
+      "expected_record_ids": [
+        "11738416"
+      ],
+      "retrieved_record_ids": [
+        "11738416",
+        "11660965",
+        "11714152",
+        "11659542",
+        "11708208",
+        "11734215",
+        "11662757",
+        "11712876"
+      ],
+      "matched_record_ids": [
+        "11738416"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-005",
+      "category": "power_loss_iccu",
+      "question": "2023 Ioniq 5 turtle mode or reduced power on interstate",
+      "expected_record_ids": [
+        "11715479",
+        "11781956"
+      ],
+      "retrieved_record_ids": [
+        "11538261",
+        "11730155",
+        "11529050",
+        "11708404",
+        "11528304",
+        "11665583",
+        "11527797",
+        "11718228"
+      ],
+      "matched_record_ids": [],
+      "missed_record_ids": [
+        "11715479",
+        "11781956"
+      ],
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "first_hit_rank": null
+    },
+    {
+      "id": "ioniq5-006",
+      "category": "power_loss_iccu",
+      "question": "2023 Ioniq 5 12V battery died after ICCU replacement",
+      "expected_record_ids": [
+        "11725345",
+        "11650784"
+      ],
+      "retrieved_record_ids": [
+        "11524572",
+        "11585184",
+        "11575457",
+        "11666617",
+        "11608591",
+        "11637172",
+        "11635643",
+        "11733953"
+      ],
+      "matched_record_ids": [],
+      "missed_record_ids": [
+        "11725345",
+        "11650784"
+      ],
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "first_hit_rank": null
+    },
+    {
+      "id": "ioniq5-007",
+      "category": "power_loss_iccu",
+      "question": "2024 Ioniq 5 ICCU failure and main fuse broken",
+      "expected_record_ids": [
+        "11733499"
+      ],
+      "retrieved_record_ids": [
+        "11733499",
+        "11640396",
+        "11711539",
+        "11720475",
+        "11779527",
+        "11738598",
+        "11727506",
+        "11707410"
+      ],
+      "matched_record_ids": [
+        "11733499"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-008",
+      "category": "power_loss_iccu",
+      "question": "2024 Ioniq 5 loss of power leaving driver stranded",
+      "expected_record_ids": [
+        "11725547"
+      ],
+      "retrieved_record_ids": [
+        "11725547",
+        "11734162",
+        "11650176",
+        "11696880",
+        "11715652",
+        "11720233",
+        "11725845",
+        "11717977"
+      ],
+      "matched_record_ids": [
+        "11725547"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-009",
+      "category": "power_loss_iccu",
+      "question": "2025 Ioniq 5 ICCU failure stopped on road",
+      "expected_record_ids": [
+        "11725727"
+      ],
+      "retrieved_record_ids": [
+        "11725727",
+        "11783327",
+        "11711974",
+        "11734887",
+        "11757520",
+        "11772413",
+        "11704110",
+        "11707380"
+      ],
+      "matched_record_ids": [
+        "11725727"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-010",
+      "category": "power_loss_iccu",
+      "question": "2025 Ioniq 5 completely disabled from ICCU failure",
+      "expected_record_ids": [
+        "11746882"
+      ],
+      "retrieved_record_ids": [
+        "11746882",
+        "11738816",
+        "11663796",
+        "11754142",
+        "11665855",
+        "11662737",
+        "11714305",
+        "11756375"
+      ],
+      "matched_record_ids": [
+        "11746882"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-011",
+      "category": "charging_port",
+      "question": "2022 Ioniq 5 DC fast charging pin deadfront cap dislodged exposing shock risk",
+      "expected_record_ids": [
+        "11463952"
+      ],
+      "retrieved_record_ids": [
+        "11463952",
+        "11461611",
+        "11713986",
+        "11720286",
+        "11652412",
+        "11713722",
+        "11734481",
+        "11508264"
+      ],
+      "matched_record_ids": [
+        "11463952"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-012",
+      "category": "charging_port",
+      "question": "2022 Ioniq 5 charge port overheating or interrupting Level 2 AC charging",
+      "expected_record_ids": [
+        "11534120",
+        "11659023"
+      ],
+      "retrieved_record_ids": [
+        "11531828",
+        "11528263",
+        "11534120",
+        "11541098",
+        "11528348",
+        "11530877",
+        "11535399",
+        "11562494"
+      ],
+      "matched_record_ids": [
+        "11534120"
+      ],
+      "missed_record_ids": [
+        "11659023"
+      ],
+      "recall_at_k": 0.5,
+      "reciprocal_rank": 0.3333333333333333,
+      "first_hit_rank": 3
+    },
+    {
+      "id": "ioniq5-013",
+      "category": "charging_port",
+      "question": "2023 Ioniq 5 Level 2 charging overheating or melted plug",
+      "expected_record_ids": [
+        "11602491"
+      ],
+      "retrieved_record_ids": [
+        "11536831",
+        "11602491",
+        "11535294",
+        "11725345",
+        "11528838",
+        "11531819",
+        "11537699",
+        "11715391"
+      ],
+      "matched_record_ids": [
+        "11602491"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.5,
+      "first_hit_rank": 2
+    },
+    {
+      "id": "ioniq5-014",
+      "category": "charging_port",
+      "question": "2024 Ioniq 5 unable to charge or charging port failure",
+      "expected_record_ids": [
+        "11728139"
+      ],
+      "retrieved_record_ids": [
+        "11728139",
+        "11758474",
+        "11746346",
+        "11714937",
+        "11717548",
+        "11601474",
+        "11632589",
+        "11784818"
+      ],
+      "matched_record_ids": [
+        "11728139"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-015",
+      "category": "charging_port",
+      "question": "2025 Ioniq 5 NACS or adapter charging issue",
+      "expected_record_ids": [
+        "11717590"
+      ],
+      "retrieved_record_ids": [
+        "11717590",
+        "11700113",
+        "11694576",
+        "11740761",
+        "11735345",
+        "11756527",
+        "11705735",
+        "11714517"
+      ],
+      "matched_record_ids": [
+        "11717590"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-016",
+      "category": "battery_fire_thermal",
+      "question": "2022 Ioniq 5 smoke or burning smell from car or battery",
+      "expected_record_ids": [
+        "11762283"
+      ],
+      "retrieved_record_ids": [
+        "11676242",
+        "11706768",
+        "11762283",
+        "11690691",
+        "11518168",
+        "11658409",
+        "11659023",
+        "11582647"
+      ],
+      "matched_record_ids": [
+        "11762283"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "first_hit_rank": 3
+    },
+    {
+      "id": "ioniq5-017",
+      "category": "battery_fire_thermal",
+      "question": "2023 Ioniq 5 caught fire or thermal event",
+      "expected_record_ids": [
+        "11777237"
+      ],
+      "retrieved_record_ids": [
+        "11777237",
+        "11755141",
+        "11602491",
+        "11532208",
+        "11650784",
+        "11591547",
+        "11720282",
+        "11533309"
+      ],
+      "matched_record_ids": [
+        "11777237"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-018",
+      "category": "battery_fire_thermal",
+      "question": "2024 Ioniq 5 battery coolant leak or fire hazard",
+      "expected_record_ids": [
+        "11782796",
+        "11716296"
+      ],
+      "retrieved_record_ids": [
+        "11716296",
+        "11716838",
+        "11731279",
+        "11744328",
+        "11772397",
+        "11784818",
+        "11743614",
+        "11722142"
+      ],
+      "matched_record_ids": [
+        "11716296"
+      ],
+      "missed_record_ids": [
+        "11782796"
+      ],
+      "recall_at_k": 0.5,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-019",
+      "category": "battery_fire_thermal",
+      "question": "2025 Ioniq 5 high voltage battery replaced or failed",
+      "expected_record_ids": [
+        "11672967",
+        "11718509"
+      ],
+      "retrieved_record_ids": [
+        "11754142",
+        "11718509",
+        "11707415",
+        "11672967",
+        "11707641",
+        "11735342",
+        "11749630",
+        "11666613"
+      ],
+      "matched_record_ids": [
+        "11718509",
+        "11672967"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.5,
+      "first_hit_rank": 2
+    },
+    {
+      "id": "ioniq5-020",
+      "category": "battery_fire_thermal",
+      "question": "2022 Ioniq 5 battery fire or burning smell while charging",
+      "expected_record_ids": [
+        "11676242",
+        "11706768"
+      ],
+      "retrieved_record_ids": [
+        "11676242",
+        "11706768",
+        "11531944",
+        "11531936",
+        "11698026",
+        "11543682",
+        "11759832",
+        "11621434"
+      ],
+      "matched_record_ids": [
+        "11676242",
+        "11706768"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-021",
+      "category": "brakes_rollaway",
+      "question": "2022 Ioniq 5 rolled backward or rollaway after parking",
+      "expected_record_ids": [
+        "11712790",
+        "11530853"
+      ],
+      "retrieved_record_ids": [
+        "11678826",
+        "11641695",
+        "11712790",
+        "11471307",
+        "11475351",
+        "11530853",
+        "11591277",
+        "11762283"
+      ],
+      "matched_record_ids": [
+        "11712790",
+        "11530853"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "first_hit_rank": 3
+    },
+    {
+      "id": "ioniq5-022",
+      "category": "brakes_rollaway",
+      "question": "2022 Ioniq 5 regenerative braking lights not illuminating when slowing down",
+      "expected_record_ids": [
+        "11521193",
+        "11524999"
+      ],
+      "retrieved_record_ids": [
+        "11524058",
+        "11523974",
+        "11523937",
+        "11521193",
+        "11523849",
+        "11523912",
+        "11509793",
+        "11524999"
+      ],
+      "matched_record_ids": [
+        "11521193",
+        "11524999"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.25,
+      "first_hit_rank": 4
+    },
+    {
+      "id": "ioniq5-023",
+      "category": "brakes_rollaway",
+      "question": "2023 Ioniq 5 ABS or loss of braking while driving over bumps",
+      "expected_record_ids": [
+        "11743216",
+        "11729695"
+      ],
+      "retrieved_record_ids": [
+        "11750932",
+        "11550946",
+        "11524188",
+        "11729695",
+        "11661862",
+        "11558818",
+        "11521709",
+        "11715997"
+      ],
+      "matched_record_ids": [
+        "11729695"
+      ],
+      "missed_record_ids": [
+        "11743216"
+      ],
+      "recall_at_k": 0.5,
+      "reciprocal_rank": 0.25,
+      "first_hit_rank": 4
+    },
+    {
+      "id": "ioniq5-024",
+      "category": "brakes_rollaway",
+      "question": "2024 Ioniq 5 brake failure or hard brake pedal",
+      "expected_record_ids": [
+        "11782796",
+        "11656419"
+      ],
+      "retrieved_record_ids": [
+        "11627264",
+        "11701929",
+        "11656419",
+        "11626861",
+        "11782796",
+        "11623016",
+        "11598800",
+        "11745243"
+      ],
+      "matched_record_ids": [
+        "11656419",
+        "11782796"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "first_hit_rank": 3
+    },
+    {
+      "id": "ioniq5-025",
+      "category": "brakes_rollaway",
+      "question": "2025 Ioniq 5 regenerative braking or one-pedal i-Pedal issue",
+      "expected_record_ids": [
+        "11697678"
+      ],
+      "retrieved_record_ids": [
+        "11697678",
+        "11748714",
+        "11748715",
+        "11682918",
+        "11777026",
+        "11771566",
+        "11749766",
+        "11738816"
+      ],
+      "matched_record_ids": [
+        "11697678"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-026",
+      "category": "brakes_rollaway",
+      "question": "2025 Ioniq 5 service brakes problem or brake warning",
+      "expected_record_ids": [
+        "11777026",
+        "11771566"
+      ],
+      "retrieved_record_ids": [
+        "11771566",
+        "11652207",
+        "11777026",
+        "11748714",
+        "11748715",
+        "11735454"
+      ],
+      "matched_record_ids": [
+        "11771566",
+        "11777026"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-027",
+      "category": "steering_suspension",
+      "question": "2022 Ioniq 5 steering locked or heavy steering",
+      "expected_record_ids": [
+        "11529635",
+        "11530853"
+      ],
+      "retrieved_record_ids": [
+        "11533633",
+        "11754530",
+        "11558578",
+        "11502808",
+        "11783423",
+        "11523937",
+        "11687700",
+        "11575566"
+      ],
+      "matched_record_ids": [],
+      "missed_record_ids": [
+        "11529635",
+        "11530853"
+      ],
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "first_hit_rank": null
+    },
+    {
+      "id": "ioniq5-028",
+      "category": "structure_liftgate",
+      "question": "2022 Ioniq 5 power liftgate unexpectedly reverses and starts closing",
+      "expected_record_ids": [
+        "11781218"
+      ],
+      "retrieved_record_ids": [
+        "11781218",
+        "11762370",
+        "11485647",
+        "11714187",
+        "11477732",
+        "11563080",
+        "11619765",
+        "11608839"
+      ],
+      "matched_record_ids": [
+        "11781218"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-029",
+      "category": "structure_liftgate",
+      "question": "2022 Ioniq 5 rear cargo carpet liner slides forward under braking",
+      "expected_record_ids": [
+        "11460036"
+      ],
+      "retrieved_record_ids": [
+        "11460036",
+        "11476692",
+        "11541676",
+        "11678826",
+        "11554265",
+        "11712790",
+        "11479985",
+        "11511680"
+      ],
+      "matched_record_ids": [
+        "11460036"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-030",
+      "category": "adas_acceleration",
+      "question": "2022 Ioniq 5 phantom braking or sudden automatic emergency braking",
+      "expected_record_ids": [
+        "11553133"
+      ],
+      "retrieved_record_ids": [
+        "11553133",
+        "11591277",
+        "11527771",
+        "11554265",
+        "11521193",
+        "11487512",
+        "11697499",
+        "11754530"
+      ],
+      "matched_record_ids": [
+        "11553133"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-031",
+      "category": "adas_acceleration",
+      "question": "2023 Ioniq 5 forward collision avoidance false alert or hard brake",
+      "expected_record_ids": [
+        "11605163",
+        "11571586"
+      ],
+      "retrieved_record_ids": [
+        "11570753",
+        "11558818",
+        "11561628",
+        "11571586",
+        "11572116",
+        "11578093",
+        "11605163",
+        "11633557"
+      ],
+      "matched_record_ids": [
+        "11571586",
+        "11605163"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.25,
+      "first_hit_rank": 4
+    },
+    {
+      "id": "ioniq5-032",
+      "category": "adas_acceleration",
+      "question": "2024 Ioniq 5 lane keeping assist pulled vehicle toward another lane",
+      "expected_record_ids": [
+        "11722069",
+        "11661948"
+      ],
+      "retrieved_record_ids": [
+        "11618588",
+        "11720233",
+        "11621171",
+        "11667297",
+        "11722069",
+        "11717548",
+        "11734540",
+        "11717409"
+      ],
+      "matched_record_ids": [
+        "11722069"
+      ],
+      "missed_record_ids": [
+        "11661948"
+      ],
+      "recall_at_k": 0.5,
+      "reciprocal_rank": 0.2,
+      "first_hit_rank": 5
+    },
+    {
+      "id": "ioniq5-033",
+      "category": "adas_acceleration",
+      "question": "2025 Ioniq 5 sudden unintended acceleration",
+      "expected_record_ids": [
+        "11748714",
+        "11748715"
+      ],
+      "retrieved_record_ids": [
+        "11748714",
+        "11748715",
+        "11696701",
+        "11779488",
+        "11701799",
+        "11681468",
+        "11761730",
+        "11697678"
+      ],
+      "matched_record_ids": [
+        "11748714",
+        "11748715"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-034",
+      "category": "adas_acceleration",
+      "question": "2022 Ioniq 5 cruise control malfunction or speeding up unexpectedly",
+      "expected_record_ids": [
+        "11521193",
+        "11783423"
+      ],
+      "retrieved_record_ids": [
+        "11652002",
+        "11648554",
+        "11783423",
+        "11563665",
+        "11781218",
+        "11623754",
+        "11712956",
+        "11559748"
+      ],
+      "matched_record_ids": [
+        "11783423"
+      ],
+      "missed_record_ids": [
+        "11521193"
+      ],
+      "recall_at_k": 0.5,
+      "reciprocal_rank": 0.3333333333333333,
+      "first_hit_rank": 3
+    },
+    {
+      "id": "ioniq5-035",
+      "category": "lighting_controls",
+      "question": "2022 Ioniq 5 steering wheel buttons unlit and not functioning",
+      "expected_record_ids": [
+        "11783423"
+      ],
+      "retrieved_record_ids": [
+        "11783423",
+        "11754530",
+        "11529635",
+        "11687700",
+        "11575566",
+        "11522378",
+        "11652002",
+        "11535998"
+      ],
+      "matched_record_ids": [
+        "11783423"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-036",
+      "category": "lighting_controls",
+      "question": "2023 Ioniq 5 instrument cluster or screen went blank while driving",
+      "expected_record_ids": [
+        "11635643"
+      ],
+      "retrieved_record_ids": [
+        "11647483",
+        "11715997",
+        "11643392",
+        "11635643",
+        "11729695",
+        "11632825",
+        "11528668",
+        "11570224"
+      ],
+      "matched_record_ids": [
+        "11635643"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.25,
+      "first_hit_rank": 4
+    },
+    {
+      "id": "ioniq5-037",
+      "category": "lighting_controls",
+      "question": "2024 Ioniq 5 headlights dim or condensation inside",
+      "expected_record_ids": [
+        "11656419"
+      ],
+      "retrieved_record_ids": [
+        "11728139",
+        "11714067",
+        "11588078",
+        "11740117",
+        "11677477",
+        "11656419",
+        "11744328",
+        "11652394"
+      ],
+      "matched_record_ids": [
+        "11656419"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.16666666666666666,
+      "first_hit_rank": 6
+    },
+    {
+      "id": "ioniq5-038",
+      "category": "lighting_controls",
+      "question": "2025 Ioniq 5 headlight flickering or failing",
+      "expected_record_ids": [
+        "11729163"
+      ],
+      "retrieved_record_ids": [
+        "11757298",
+        "11729163",
+        "11719145",
+        "11725451",
+        "11694053",
+        "11707348",
+        "11773883",
+        "11711974"
+      ],
+      "matched_record_ids": [
+        "11729163"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.5,
+      "first_hit_rank": 2
+    },
+    {
+      "id": "ioniq5-039",
+      "category": "restraints_airbags",
+      "question": "2022 Ioniq 5 airbag did not deploy in crash",
+      "expected_record_ids": [
+        "11476692"
+      ],
+      "retrieved_record_ids": [
+        "11476692",
+        "11587921",
+        "11471307",
+        "11687700",
+        "11503875",
+        "11477732",
+        "11768588",
+        "11581623"
+      ],
+      "matched_record_ids": [
+        "11476692"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-040",
+      "category": "restraints_airbags",
+      "question": "2025 Ioniq 5 seat belt retractor problem",
+      "expected_record_ids": [
+        "11720929",
+        "11762153"
+      ],
+      "retrieved_record_ids": [
+        "11720929",
+        "11722173",
+        "11692375",
+        "11692766",
+        "11762153",
+        "11752923",
+        "11754834",
+        "11708625"
+      ],
+      "matched_record_ids": [
+        "11720929",
+        "11762153"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-041",
+      "category": "recalls",
+      "question": "2022 Ioniq 5 shifter control unit rollaway recall",
+      "expected_record_ids": [
+        "22V324000"
+      ],
+      "retrieved_record_ids": [
+        "22V324000",
+        "24V868000",
+        "24V204000"
+      ],
+      "matched_record_ids": [
+        "22V324000"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-042",
+      "category": "recalls",
+      "question": "2023 Ioniq 5 rear inner driveshaft heat treatment recall",
+      "expected_record_ids": [
+        "24V065000"
+      ],
+      "retrieved_record_ids": [
+        "24V065000",
+        "26V432000",
+        "24V868000",
+        "24V204000"
+      ],
+      "matched_record_ids": [
+        "24V065000"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-043",
+      "category": "recalls",
+      "question": "2024 Ioniq 5 high voltage battery misaligned electrodes park outside recall",
+      "expected_record_ids": [
+        "26V432000"
+      ],
+      "retrieved_record_ids": [
+        "26V432000",
+        "24V204000",
+        "24V868000"
+      ],
+      "matched_record_ids": [
+        "26V432000"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-044",
+      "category": "recalls",
+      "question": "2025 Ioniq 5 over-the-air software update brake recall",
+      "expected_record_ids": [
+        "25V235000"
+      ],
+      "retrieved_record_ids": [
+        "25V235000",
+        "25V065000",
+        "25V064000",
+        "25V605000",
+        "26V314000",
+        "26V068000",
+        "25V482000",
+        "25V373000"
+      ],
+      "matched_record_ids": [
+        "25V235000"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-045",
+      "category": "recalls",
+      "question": "2025 Ioniq 5 seat belt front retractor recall",
+      "expected_record_ids": [
+        "25V797000"
+      ],
+      "retrieved_record_ids": [
+        "25V797000",
+        "26V314000",
+        "25V605000",
+        "25V235000",
+        "25V064000",
+        "26V068000",
+        "25V482000",
+        "25V065000"
+      ],
+      "matched_record_ids": [
+        "25V797000"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-046",
+      "category": "ioniq5_n",
+      "question": "2025 Ioniq 5 N ICCU or charging issue",
+      "expected_record_ids": [
+        "11716901",
+        "11720305"
+      ],
+      "retrieved_record_ids": [
+        "11707241",
+        "11713949",
+        "11720305",
+        "11716901",
+        "11719918",
+        "11700539",
+        "11633093",
+        "11648940"
+      ],
+      "matched_record_ids": [
+        "11720305",
+        "11716901"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "first_hit_rank": 3
+    },
+    {
+      "id": "ioniq5-047",
+      "category": "ioniq5_n",
+      "question": "2025 Ioniq 5 N brake or acceleration problem",
+      "expected_record_ids": [
+        "11648940",
+        "11683806"
+      ],
+      "retrieved_record_ids": [
+        "11652238",
+        "11648940",
+        "11648778",
+        "11650734",
+        "11683806",
+        "11651366",
+        "11649228",
+        "11649152"
+      ],
+      "matched_record_ids": [
+        "11648940",
+        "11683806"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.5,
+      "first_hit_rank": 2
+    },
+    {
+      "id": "ioniq5-048",
+      "category": "charging_port",
+      "question": "2023 Ioniq 5 lost Level 1 and Level 2 AC charging while DC charging still works",
+      "expected_record_ids": [
+        "11779099"
+      ],
+      "retrieved_record_ids": [
+        "11718906",
+        "11713617",
+        "11530267",
+        "11779099",
+        "11692944",
+        "11738922",
+        "11527682",
+        "11531819"
+      ],
+      "matched_record_ids": [
+        "11779099"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.25,
+      "first_hit_rank": 4
+    },
+    {
+      "id": "ioniq5-049",
+      "category": "charging_port",
+      "question": "2023 Ioniq 5 overheating error when Level 2 charging at 48 amps",
+      "expected_record_ids": [
+        "11536831"
+      ],
+      "retrieved_record_ids": [
+        "11536831",
+        "11535294",
+        "11531808",
+        "11530267",
+        "11536860",
+        "11533309",
+        "11531819",
+        "11532176"
+      ],
+      "matched_record_ids": [
+        "11536831"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-050",
+      "category": "structure_liftgate",
+      "question": "2023 Ioniq 5 rear hatch window spontaneously shattered while parked",
+      "expected_record_ids": [
+        "11748404"
+      ],
+      "retrieved_record_ids": [
+        "11748404",
+        "11739646",
+        "11723241",
+        "11661743",
+        "11535115",
+        "11570753",
+        "11672509",
+        "11633557"
+      ],
+      "matched_record_ids": [
+        "11748404"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-051",
+      "category": "steering_suspension",
+      "question": "2024 Ioniq 5 sudden loss of power steering assist while driving",
+      "expected_record_ids": [
+        "11768247"
+      ],
+      "retrieved_record_ids": [
+        "11768247",
+        "11782796",
+        "11750379",
+        "11756364",
+        "11741501",
+        "11716296"
+      ],
+      "matched_record_ids": [
+        "11768247"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-052",
+      "category": "steering_suspension",
+      "question": "2024 Ioniq 5 catastrophic power steering failure with electronic sounds when turning",
+      "expected_record_ids": [
+        "11750379"
+      ],
+      "retrieved_record_ids": [
+        "11750379",
+        "11768247",
+        "11782796",
+        "11741501",
+        "11716296",
+        "11756364"
+      ],
+      "matched_record_ids": [
+        "11750379"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-053",
+      "category": "steering_suspension",
+      "question": "2025 Ioniq 5 front end feels unstable at highway speeds",
+      "expected_record_ids": [
+        "11763548"
+      ],
+      "retrieved_record_ids": [
+        "11763548",
+        "11741733",
+        "11739712",
+        "11736141",
+        "11718283"
+      ],
+      "matched_record_ids": [
+        "11763548"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-054",
+      "category": "adas_acceleration",
+      "question": "2025 Ioniq 5 driver attention warning infrared camera fails to see driver eyes",
+      "expected_record_ids": [
+        "11776688"
+      ],
+      "retrieved_record_ids": [
+        "11776688",
+        "11677196",
+        "11689922",
+        "11744555",
+        "11684129",
+        "11665953",
+        "11691481",
+        "11662737"
+      ],
+      "matched_record_ids": [
+        "11776688"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    },
+    {
+      "id": "ioniq5-055",
+      "category": "adas_acceleration",
+      "question": "2025 Ioniq 5 Smart Cruise Control conditions not met error while driving",
+      "expected_record_ids": [
+        "11761730"
+      ],
+      "retrieved_record_ids": [
+        "11761730",
+        "11662737",
+        "11694576",
+        "11748019",
+        "11719870",
+        "11739295",
+        "11705476",
+        "11724482"
+      ],
+      "matched_record_ids": [
+        "11761730"
+      ],
+      "missed_record_ids": [],
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_hit_rank": 1
+    }
+  ]
+}
