@@ -11,6 +11,7 @@ from ev_finder.citations import (
     COUNTS_DISCLAIMER,
     NO_EVIDENCE_MESSAGE,
     check_safety_language,
+    find_unsafe_clauses,
     format_no_recall_note,
     review_answer,
     says_nothing_found,
@@ -460,6 +461,9 @@ def answer_question(
         raw_answer, retrieved_ids=retrieved_ids, has_recalls=bool(recall_sources)
     )
     safety_violations = check_safety_language(review.text)
+
+    if safety_violations:
+        logger.warning("Safety filter blocked: %s", find_unsafe_clauses(review.text))
 
     if not review.valid or safety_violations:
         warnings: list[str] = []

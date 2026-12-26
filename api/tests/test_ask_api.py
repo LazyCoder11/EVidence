@@ -432,3 +432,16 @@ def test_bulletin_loads_do_not_change_the_recall_sync_date(client_env: Any) -> N
         synced = count_by_year(s, make="HYUNDAI", model="IONIQ 5").last_synced_at
         assert synced.year == 2026
     assert client.get("/vehicles").json()["last_synced_at"] == before
+
+
+def test_blocked_sentence_is_logged_for_review(client_env: Any, caplog: Any) -> None:
+    client, _ = client_env
+    app.dependency_overrides[get_extractor] = lambda: FakeExtractor(
+        ExtractedQuery(make="HYUNDAI", model="IONIQ 5", model_year=2022))
+    app.dependency_overrides[get_generator] = lambda: FakeGenerator(
+        "- The ICCU may fail. [24V868000]\n- Your car is safe to drive. [24V868000]")
+    app.dependency_overrides[get_retriever] = lambda: (lambda q, text: [])
+    with caplog.at_level("WARNING", logger="ev_finder.qa_service"):
+        body = client.post("/ask", json={"question": "2022 Ioniq 5 ICCU?"}).json()
+    assert body["status"] == "rejected" and "safe to drive" not in str(body)
+    assert "Your car is safe to drive" in caplog.text and "may fail" not in caplog.text

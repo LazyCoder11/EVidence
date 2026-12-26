@@ -248,15 +248,22 @@ def _is_hv_instruction(clause: str) -> bool:
     return False
 
 
+def find_unsafe_clauses(answer_text: str) -> list[tuple[str, str]]:
+    """Each (rule, clause) where the text breaks a safety rule."""
+    found = []
+    for clause in _CLAUSE_RE.split(normalize_answer(answer_text)):
+        if not clause or not clause.strip():
+            continue
+        if _is_verdict(clause):
+            found.append(("safety_verdict", clause.strip()))
+        if _is_hv_instruction(clause):
+            found.append(("diy_high_voltage", clause.strip()))
+    return found
+
+
 def check_safety_language(answer_text: str) -> list[str]:
     """Names of safety rules the text breaks."""
-    clauses = [c for c in _CLAUSE_RE.split(normalize_answer(answer_text)) if c and c.strip()]
-    violations = []
-    if any(_is_verdict(c) for c in clauses):
-        violations.append("safety_verdict")
-    if any(_is_hv_instruction(c) for c in clauses):
-        violations.append("diy_high_voltage")
-    return violations
+    return list(dict.fromkeys(rule for rule, _ in find_unsafe_clauses(answer_text)))
 
 
 def format_no_recall_note(last_synced_at: datetime | None) -> str:
