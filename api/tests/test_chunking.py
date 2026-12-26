@@ -8,20 +8,7 @@ from ev_finder.chunking import (
     recall_to_documents,
     split_text,
 )
-from ev_finder.config import normalize_asyncpg_url
 from ev_finder.models import Complaint, Recall, RecallVehicle
-
-
-def test_normalize_asyncpg_url() -> None:
-    raw = (
-        "postgresql://user:pass@ep-demo-pooler.us-east-1.aws.neon.tech/neondb"
-        "?sslmode=require&channel_binding=require"
-    )
-    out = normalize_asyncpg_url(raw)
-    assert out.startswith("postgresql+asyncpg://")
-    assert "ssl=require" in out
-    assert "sslmode" not in out
-    assert "channel_binding" not in out
 
 
 def test_split_text_single_and_long() -> None:

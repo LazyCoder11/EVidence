@@ -128,6 +128,11 @@ def count_by_year(
     if comp_filter is not None:
         r_where.append("r.component ILIKE :comp_pat")
         r_params["comp_pat"] = f"%{comp_filter}%"
+    if kw_filter is not None:
+        r_where.append(
+            "concat_ws(' ', r.component, r.summary, r.consequence, r.remedy) ILIKE :kw_pat"
+        )
+        r_params["kw_pat"] = f"%{kw_filter}%"
     r_where_sql = " AND ".join(r_where)
 
     recall_rows = session.execute(
@@ -195,7 +200,7 @@ def count_by_year(
     if comp_filter:
         filters_desc.append(f"NHTSA component matching '{comp_filter}'")
     if kw_filter:
-        filters_desc.append(f"complaint text containing '{kw_filter}'")
+        filters_desc.append(f"complaint and recall text containing '{kw_filter}'")
     scope = (
         f"Loaded US NHTSA records for {model_year or 'all loaded years'} {canon_make} {canon_model}"
         + (f" ({'; '.join(filters_desc)})" if filters_desc else "")

@@ -4,10 +4,10 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from langchain_core.documents import Document
+from sqlalchemy import Engine
 
 from ev_finder.citations import COUNTS_DISCLAIMER, NO_EVIDENCE_MESSAGE
-from ev_finder.config import get_settings
-from ev_finder.db import make_engine, make_session_factory
+from ev_finder.db import make_session_factory
 from ev_finder.main import app, get_db, get_extractor, get_generator, get_retriever
 from ev_finder.qa_schemas import ExtractedQuery
 from ev_finder.qa_service import MissingLLMConfigError
@@ -32,12 +32,8 @@ class FakeGenerator:
 
 
 @pytest.fixture
-def client_env() -> Generator[tuple[TestClient, Any], None, None]:
-    settings = get_settings()
-    if not settings.database_url:
-        pytest.skip("No DATABASE_URL configured")
-    engine = make_engine(settings.sqlalchemy_database_url)
-    sf = make_session_factory(engine)
+def client_env(seeded_db: Engine) -> Generator[tuple[TestClient, Any], None, None]:
+    sf = make_session_factory(seeded_db)
 
     def _override_db() -> Generator[Any, None, None]:
         with sf() as session:
@@ -64,8 +60,8 @@ def test_list_vehicles(client_env: Any) -> None:
     body = res.json()
     models = {(v["make"], v["model"]): v for v in body["vehicles"]}
     assert ("HYUNDAI", "IONIQ 5") in models
-    assert models[("HYUNDAI", "IONIQ 5")]["complaint_count"] == 1348
-    assert models[("HYUNDAI", "IONIQ 5")]["recall_count"] == 14
+    assert models[("HYUNDAI", "IONIQ 5")]["complaint_count"] == 3
+    assert models[("HYUNDAI", "IONIQ 5")]["recall_count"] == 7
     assert body["last_synced_at"] is not None
 
 
@@ -98,8 +94,8 @@ def test_ask_count_uses_sql_and_never_calls_generator(client_env: Any) -> None:
     assert body["status"] == "answered"
     assert body["intent"] == "count"
     assert gen.calls == []
-    assert body["counts"]["total_complaints"] == 1348
-    assert body["counts"]["total_distinct_recalls"] == 14
+    assert body["counts"]["total_complaints"] == 3
+    assert body["counts"]["total_distinct_recalls"] == 7
     assert COUNTS_DISCLAIMER in body["answer"]
 
 

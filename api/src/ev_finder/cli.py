@@ -46,7 +46,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Which NHTSA endpoint(s) to load",
     )
 
-    index_p = sub.add_parser("index", help="Embed and upsert loaded records into PGVectorStore")
+    index_p = sub.add_parser("index", help="Embed and upsert loaded records into the search table")
     index_p.add_argument("--make", required=True, help="Vehicle make, e.g. HYUNDAI")
     index_p.add_argument(
         "--model",
@@ -67,12 +67,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     eval_p.add_argument("--golden", required=True, help="Path to golden JSONL file")
     eval_p.add_argument("--k", type=int, default=8, help="Cutoff k for recall@k and MRR")
-    eval_p.add_argument(
-        "--mode",
-        choices=("bm25-hybrid", "hybrid"),
-        default="bm25-hybrid",
-        help="Retrieval pipeline to evaluate",
-    )
     eval_p.add_argument("--output", default=None, help="Optional path to save JSON eval report")
 
     ans_p = sub.add_parser(
@@ -135,17 +129,14 @@ def _cmd_index(args: argparse.Namespace) -> int:
     from ev_finder.vector_store import (
         batch_upsert_documents,
         build_documents_from_db,
-        build_pg_engine,
-        ensure_vector_table,
+        check_vector_table,
     )
 
     settings = get_settings()
     years = parse_years(args.years) if args.years else None
 
     sync_engine = make_engine(settings.sqlalchemy_database_url)
-    pg_engine = build_pg_engine(settings.asyncpg_database_url)
-    ensure_vector_table(
-        pg_engine,
+    check_vector_table(
         sync_engine,
         table_name=settings.vector_table_name,
         vector_size=settings.embedding_vector_size,
@@ -195,8 +186,7 @@ def _cmd_eval_retrieval(args: argparse.Namespace) -> int:
         format_eval_report,
         load_golden_jsonl,
     )
-    from ev_finder.retrieval import bm25_hybrid_search, hybrid_search
-    from ev_finder.vector_store import build_pg_engine, open_vector_store
+    from ev_finder.retrieval import bm25_hybrid_search
 
     golden_path = Path(args.golden)
     items = load_golden_jsonl(golden_path)
@@ -210,42 +200,23 @@ def _cmd_eval_retrieval(args: argparse.Namespace) -> int:
     settings = get_settings()
     embedding_service = build_embeddings(settings)
 
-    if args.mode == "hybrid":
-        pg_engine = build_pg_engine(settings.asyncpg_database_url)
-        store = open_vector_store(
-            pg_engine, embedding_service, table_name=settings.vector_table_name
+    sync_engine = make_engine(settings.sqlalchemy_database_url)
+
+    def retriever(item: GoldenItem, fetch_k: int) -> list:
+        return bm25_hybrid_search(
+            sync_engine,
+            embedding_service,
+            item.question,
+            make=item.make,
+            model=item.model,
+            model_year=item.model_year,
+            source_type=item.source_type,
+            component=item.component,
+            table_name=settings.vector_table_name,
+            k=fetch_k,
+            dense_weight=settings.hybrid_dense_weight,
+            bm25_weight=settings.hybrid_bm25_weight,
         )
-
-        def retriever(item: GoldenItem, fetch_k: int) -> list:
-            return hybrid_search(
-                store,
-                item.question,
-                make=item.make,
-                model=item.model,
-                model_year=item.model_year,
-                source_type=item.source_type,
-                component=item.component,
-                table_name=settings.vector_table_name,
-                k=fetch_k,
-            )
-    else:
-        sync_engine = make_engine(settings.sqlalchemy_database_url)
-
-        def retriever(item: GoldenItem, fetch_k: int) -> list:
-            return bm25_hybrid_search(
-                sync_engine,
-                embedding_service,
-                item.question,
-                make=item.make,
-                model=item.model,
-                model_year=item.model_year,
-                source_type=item.source_type,
-                component=item.component,
-                table_name=settings.vector_table_name,
-                k=fetch_k,
-                dense_weight=settings.hybrid_dense_weight,
-                bm25_weight=settings.hybrid_bm25_weight,
-            )
 
     summary = evaluate_retrieval(items, retriever, k=args.k)
     print(format_eval_report(summary))

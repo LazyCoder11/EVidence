@@ -1,13 +1,9 @@
-import os
 from typing import Any
 
 import httpx
-import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ev_finder.config import get_settings
-from ev_finder.db import make_engine, make_session_factory
 from ev_finder.loader import load_vehicle_year, upsert_complaints, upsert_recalls
 from ev_finder.models import Complaint, Recall, RecallVehicle, SyncRun
 from ev_finder.nhtsa_client import NhtsaClient
@@ -15,36 +11,6 @@ from ev_finder.schemas import normalize_complaint, normalize_recall
 
 TEST_MAKE = "__TEST_HYUNDAI__"
 TEST_MODEL = "__TEST_IONIQ 5__"
-
-
-def _get_test_session() -> Session | None:
-    url = os.environ.get("TEST_DATABASE_URL") or get_settings().database_url
-    if not url:
-        return None
-    engine = make_engine(os.environ.get("TEST_DATABASE_URL") or get_settings().sqlalchemy_database_url)
-    return make_session_factory(engine)()
-
-
-@pytest.fixture
-def db_session() -> Any:
-    session = _get_test_session()
-    if session is None:
-        pytest.skip("No DATABASE_URL / TEST_DATABASE_URL configured for Postgres loader tests")
-    # Clean synthetic test namespace before and after without touching real rows
-    def cleanup() -> None:
-        session.rollback()
-        session.query(SyncRun).filter(SyncRun.make == TEST_MAKE).delete()
-        session.query(RecallVehicle).filter(RecallVehicle.make == TEST_MAKE).delete()
-        session.query(Recall).filter(Recall.campaign_number.like("TEST%")).delete()
-        session.query(Complaint).filter(Complaint.make == TEST_MAKE).delete()
-        session.commit()
-
-    cleanup()
-    try:
-        yield session
-    finally:
-        cleanup()
-        session.close()
 
 
 def test_upsert_complaints_is_idempotent_and_strips_vin(

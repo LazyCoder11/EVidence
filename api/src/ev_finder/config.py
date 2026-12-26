@@ -23,27 +23,6 @@ def normalize_database_url(url: str) -> str:
     )
 
 
-def normalize_asyncpg_url(url: str) -> str:
-    """Convert a Postgres URL for asyncpg (used by langchain-postgres PGEngine)."""
-    parts = urlsplit(url)
-    scheme = parts.scheme
-    if scheme in ("postgres", "postgresql", "postgresql+psycopg"):
-        scheme = "postgresql+asyncpg"
-
-    query_items = []
-    for k, v in parse_qsl(parts.query, keep_blank_values=True):
-        if k == "channel_binding":
-            continue
-        if k == "sslmode":
-            query_items.append(("ssl", v))
-        else:
-            query_items.append((k, v))
-
-    return urlunsplit(
-        (scheme, parts.netloc, parts.path, urlencode(query_items), parts.fragment)
-    )
-
-
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=REPO_ROOT / ".env",
@@ -65,9 +44,7 @@ class Settings(BaseSettings):
     vector_table_name: str = "ev_documents"
     hybrid_dense_weight: float = 0.3
     hybrid_bm25_weight: float = 0.7
-    llm_provider: str = "groq"
     groq_api_key: str = ""
-    openai_api_key: str = ""
     chat_model_name: str = "openai/gpt-oss-120b"
 
     @property
@@ -75,12 +52,6 @@ class Settings(BaseSettings):
         if not self.database_url:
             raise ValueError("DATABASE_URL is not set.")
         return normalize_database_url(self.database_url)
-
-    @property
-    def asyncpg_database_url(self) -> str:
-        if not self.database_url:
-            raise ValueError("DATABASE_URL is not set.")
-        return normalize_asyncpg_url(self.database_url)
 
 
 def get_settings() -> Settings:

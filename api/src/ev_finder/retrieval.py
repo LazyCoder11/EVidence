@@ -6,7 +6,6 @@ from datetime import datetime
 from typing import Any
 
 from langchain_core.documents import Document
-from langchain_postgres import PGVectorStore
 from sqlalchemy import Engine, func, select, text
 from sqlalchemy.orm import Session
 
@@ -20,7 +19,6 @@ from ev_finder.vector_store import (
     TSV_COLUMN,
     TSV_LANG,
     _validate_ident,
-    make_hybrid_config,
 )
 
 # Domain boilerplate words excluded from BM25 scoring (already filtered by metadata or generic)
@@ -94,68 +92,6 @@ def _minmax_normalize(values: list[float]) -> list[float]:
     return [(v - lo) / (hi - lo) for v in values]
 
 
-def build_metadata_filter(
-    *,
-    make: str,
-    model: str,
-    model_year: int | None = None,
-    source_type: str | None = None,
-    component: str | None = None,
-) -> dict[str, Any]:
-    conditions: list[dict[str, Any]] = [
-        {"make": make.strip().upper()},
-        {"model": model.strip().upper()},
-    ]
-    if model_year is not None:
-        conditions.append({"model_year": int(model_year)})
-    if source_type is not None:
-        conditions.append({"source_type": source_type.strip().lower()})
-    if component and component.strip():
-        conditions.append({"component": {"$ilike": f"%{component.strip()}%"}})
-
-    if len(conditions) == 1:
-        return conditions[0]
-    return {"$and": conditions}
-
-
-def hybrid_search(
-    store: PGVectorStore,
-    query: str,
-    *,
-    make: str,
-    model: str,
-    table_name: str,
-    model_year: int | None = None,
-    source_type: str | None = None,
-    component: str | None = None,
-    k: int = 8,
-    candidate_k: int | None = None,
-    rrf_k: int = 60,
-) -> list[tuple[Document, float]]:
-    """Run metadata-filtered PGVectorStore hybrid retrieval (vector + plainto_tsquery RRF)."""
-    flt = build_metadata_filter(
-        make=make,
-        model=model,
-        model_year=model_year,
-        source_type=source_type,
-        component=component,
-    )
-    hybrid_cfg = make_hybrid_config(
-        table_name=table_name,
-        fts_query=query,
-        k=k,
-        candidate_k=candidate_k,
-        rrf_k=rrf_k,
-    )
-    query_vector = store.embeddings.embed_query(query)
-    return store.similarity_search_with_score_by_vector(
-        embedding=query_vector,
-        k=k,
-        filter=flt,
-        hybrid_search_config=hybrid_cfg,
-    )
-
-
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 
 
@@ -190,9 +126,9 @@ def bm25_hybrid_search(
 ) -> list[tuple[Document, float]]:
     """Fast hybrid search: single-round-trip Postgres shortlist + stemmed BM25 + dense.
 
-    Uses the `HNSW` vector index and `GIN` `content_tsv` index to cap retrieved
-    rows at <= `2 * candidate_k` regardless of total table size, then scores
-    Okapi BM25 + normalized cosine similarity in memory.
+    Filters to one vehicle, shortlists up to `candidate_k` rows by exact cosine
+    distance and `candidate_k` by keyword (`GIN` index), then scores Okapi BM25 +
+    normalized cosine similarity in memory.
     """
     table = _validate_ident(table_name)
     schema = _validate_ident(schema_name)

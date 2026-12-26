@@ -50,7 +50,7 @@ class NhtsaClient:
             base_url=self.base_url,
             timeout=timeout_seconds,
             transport=transport,
-            headers={"User-Agent": "EV-Problem-Finder/0.1"},
+            headers={"User-Agent": "EVidence/0.1"},
         )
 
     def close(self) -> None:

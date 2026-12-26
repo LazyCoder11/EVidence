@@ -4,11 +4,6 @@ from collections.abc import Sequence
 
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
-from langchain_postgres import Column, PGEngine, PGVectorStore
-from langchain_postgres.v2.hybrid_search_config import (
-    HybridSearchConfig,
-    reciprocal_rank_fusion,
-)
 from sqlalchemy import Engine, select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
@@ -17,16 +12,15 @@ from ev_finder.chunking import complaint_to_documents, recall_to_documents
 from ev_finder.models import Complaint, Recall, RecallVehicle
 from ev_finder.schemas import assert_no_vin
 
-METADATA_COLUMN_DEFS: tuple[Column, ...] = (
-    Column(name="source_type", data_type="TEXT", nullable=False),
-    Column(name="record_id", data_type="TEXT", nullable=False),
-    Column(name="make", data_type="TEXT", nullable=False),
-    Column(name="model", data_type="TEXT", nullable=False),
-    Column(name="model_year", data_type="INTEGER", nullable=False),
-    Column(name="component", data_type="TEXT", nullable=False),
-    Column(name="record_date", data_type="TEXT", nullable=True),
-)
-METADATA_COLUMN_NAMES: list[str] = [c.name for c in METADATA_COLUMN_DEFS]
+METADATA_COLUMN_NAMES: list[str] = [
+    "source_type",
+    "record_id",
+    "make",
+    "model",
+    "model_year",
+    "component",
+    "record_date",
+]
 
 ID_COLUMN = "langchain_id"
 CONTENT_COLUMN = "content"
@@ -44,91 +38,16 @@ def _validate_ident(name: str) -> str:
     return name
 
 
-def build_pg_engine(asyncpg_url: str) -> PGEngine:
-    return PGEngine.from_connection_string(url=asyncpg_url)
-
-
-def make_hybrid_config(
-    *,
-    table_name: str,
-    fts_query: str = "",
-    k: int = 8,
-    candidate_k: int | None = None,
-    rrf_k: int = 60,
-) -> HybridSearchConfig:
-    """Build a fresh HybridSearchConfig per query (avoids fts_query mutation bug)."""
-    cand = candidate_k if candidate_k is not None else max(24, k * 3)
-    return HybridSearchConfig(
-        tsv_column=TSV_COLUMN,
-        tsv_lang=TSV_LANG,
-        fts_query=fts_query,
-        fusion_function=reciprocal_rank_fusion,
-        fusion_function_parameters={"rrf_k": rrf_k, "fetch_top_k": k},
-        primary_top_k=cand,
-        secondary_top_k=cand,
-        index_name=f"{table_name}_tsv_idx",
-        index_type="GIN",
-    )
-
-
-def ensure_vector_table(
-    pg_engine: PGEngine,
+def check_vector_table(
     sync_engine: Engine,
     *,
     table_name: str,
     vector_size: int,
     schema_name: str = "public",
 ) -> None:
-    """Idempotently initialize the PGVectorStore table and verify embedding dims."""
+    """Fail early if the search table is missing or stores a different vector size."""
     table = _validate_ident(table_name)
     schema = _validate_ident(schema_name)
-
-    with sync_engine.connect() as conn:
-        exists = conn.execute(
-            text("SELECT to_regclass(:full_name)"),
-            {"full_name": f"{schema}.{table}"},
-        ).scalar()
-
-    if exists is None:
-        pg_engine.init_vectorstore_table(
-            table_name=table,
-            vector_size=vector_size,
-            schema_name=schema,
-            content_column=CONTENT_COLUMN,
-            embedding_column=EMBEDDING_COLUMN,
-            metadata_columns=list(METADATA_COLUMN_DEFS),
-            metadata_json_column=METADATA_JSON_COLUMN,
-            id_column=ID_COLUMN,
-            overwrite_existing=False,
-            store_metadata=True,
-            hybrid_search_config=make_hybrid_config(table_name=table),
-        )
-        with sync_engine.begin() as conn:
-            conn.execute(
-                text(
-                    f'CREATE INDEX IF NOT EXISTS "idx_{table}_vehicle" '
-                    f'ON "{schema}"."{table}" ("make", "model", "model_year")'
-                )
-            )
-            conn.execute(
-                text(
-                    f'CREATE INDEX IF NOT EXISTS "idx_{table}_source_type" '
-                    f'ON "{schema}"."{table}" ("source_type")'
-                )
-            )
-            conn.execute(
-                text(
-                    f'CREATE INDEX IF NOT EXISTS "idx_{table}_tsv" '
-                    f'ON "{schema}"."{table}" USING gin ("{TSV_COLUMN}")'
-                )
-            )
-            conn.execute(
-                text(
-                    f'CREATE INDEX IF NOT EXISTS "idx_{table}_embedding_hnsw" '
-                    f'ON "{schema}"."{table}" USING hnsw ("{EMBEDDING_COLUMN}" vector_cosine_ops)'
-                )
-            )
-        return
 
     with sync_engine.connect() as conn:
         col_type = conn.execute(
@@ -148,33 +67,16 @@ def ensure_vector_table(
             {"schema": schema, "table": table, "col": EMBEDDING_COLUMN},
         ).scalar()
 
+    if col_type is None:
+        raise ValueError(
+            f"Search table {schema}.{table} does not exist. Run `alembic upgrade head` first."
+        )
     expected = f"vector({vector_size})"
     if col_type != expected:
         raise ValueError(
             f"Vector table {schema}.{table} has {EMBEDDING_COLUMN} type {col_type!r}, "
             f"expected {expected!r}. Use a different VECTOR_TABLE_NAME or re-create the table."
         )
-
-
-def open_vector_store(
-    pg_engine: PGEngine,
-    embedding_service: Embeddings,
-    *,
-    table_name: str,
-    schema_name: str = "public",
-) -> PGVectorStore:
-    return PGVectorStore.create_sync(
-        engine=pg_engine,
-        embedding_service=embedding_service,
-        table_name=_validate_ident(table_name),
-        schema_name=_validate_ident(schema_name),
-        content_column=CONTENT_COLUMN,
-        embedding_column=EMBEDDING_COLUMN,
-        metadata_columns=METADATA_COLUMN_NAMES,
-        id_column=ID_COLUMN,
-        metadata_json_column=METADATA_JSON_COLUMN,
-        hybrid_search_config=make_hybrid_config(table_name=table_name),
-    )
 
 
 def batch_upsert_documents(
@@ -187,11 +89,9 @@ def batch_upsert_documents(
     schema_name: str = "public",
     skip_existing: bool = False,
 ) -> int:
-    """Embed and upsert documents in batches into the PGVectorStore-managed table.
+    """Embed and upsert documents in batches into the search table.
 
-    Uses the exact same column layout, UUID IDs, JSON metadata column, and
-    `to_tsvector` population as `PGVectorStore.aadd_embeddings`, without paying
-    one network commit per row against Neon.
+    Each batch is one commit, which matters over a slow connection to Neon.
     """
     if not documents:
         return 0

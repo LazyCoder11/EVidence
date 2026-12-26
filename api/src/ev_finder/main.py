@@ -24,7 +24,7 @@ from ev_finder.qa_service import (
 )
 from ev_finder.retrieval import bm25_hybrid_search
 
-app = FastAPI(title="EV Problem Finder API", version="0.1.0")
+app = FastAPI(title="EVidence API", version="0.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],

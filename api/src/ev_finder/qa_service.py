@@ -23,7 +23,7 @@ from ev_finder.qa_schemas import (
 )
 from ev_finder.retrieval import RecallLookupResult, lookup_recalls_sql
 
-SYSTEM_ANSWER_PROMPT = """You are EV Problem Finder, answering questions strictly from retrieved US NHTSA records.
+SYSTEM_ANSWER_PROMPT = """You are EVidence, answering questions strictly from retrieved US NHTSA records.
 
 MANDATORY RULES:
 1. Use ONLY the retrieved records below. Never use outside model knowledge.
@@ -61,43 +61,17 @@ RetrieverFn = Callable[[ExtractedQuery, str], list[tuple[Document, float]]]
 
 
 def build_chat_model(settings: Settings) -> Any:
-    provider = settings.llm_provider.strip().lower()
     if not settings.chat_model_name:
         raise MissingLLMConfigError("CHAT_MODEL_NAME must be set in .env for live /ask calls.")
+    if not settings.groq_api_key:
+        raise MissingLLMConfigError("GROQ_API_KEY must be set in .env for live /ask calls.")
 
-    if provider == "groq":
-        if not settings.groq_api_key:
-            raise MissingLLMConfigError(
-                "GROQ_API_KEY must be set in .env for live /ask calls."
-            )
-        from langchain_groq import ChatGroq
+    from langchain_groq import ChatGroq
 
-        return ChatGroq(
-            model=settings.chat_model_name,
-            api_key=settings.groq_api_key,
-            temperature=0,
-        )
-
-    if provider == "openai":
-        if not settings.openai_api_key:
-            raise MissingLLMConfigError(
-                "OPENAI_API_KEY must be set in .env for live /ask calls."
-            )
-        try:
-            from langchain_openai import ChatOpenAI
-        except ImportError as exc:
-            raise MissingLLMConfigError(
-                "langchain-openai is not installed."
-            ) from exc
-
-        return ChatOpenAI(
-            model=settings.chat_model_name,
-            api_key=settings.openai_api_key,
-            temperature=0,
-        )
-
-    raise MissingLLMConfigError(
-        f"Unsupported LLM_PROVIDER={settings.llm_provider!r}. Use 'groq' or 'openai'."
+    return ChatGroq(
+        model=settings.chat_model_name,
+        api_key=settings.groq_api_key,
+        temperature=0,
     )
 
 

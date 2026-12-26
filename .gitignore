@@ -19,6 +19,3 @@ next-env.d.ts
 
 # Local test database
 .testdb/
-
-# Bundled Apple font (not licensed for web use)
-web/public/fonts/
