@@ -1,10 +1,12 @@
 import argparse
 import sys
+from pathlib import Path
 
 from ev_finder.config import get_settings
 from ev_finder.db import make_engine, make_session_factory
-from ev_finder.loader import LoadSummary, SourceType, load_vehicle_year
+from ev_finder.loader import LoadSummary
 from ev_finder.nhtsa_client import NhtsaClient
+from ev_finder.vehicles import VEHICLES, Vehicle, find_vehicles
 
 
 def parse_years(raw: str) -> list[int]:
@@ -26,41 +28,40 @@ def parse_years(raw: str) -> list[int]:
     return sorted(set(years))
 
 
+def _car(name: str) -> Vehicle:
+    found = find_vehicles(name)
+    if len(found) != 1:
+        covered = ", ".join(v.model for v in VEHICLES)
+        raise argparse.ArgumentTypeError(f"unknown car {name!r}; choose from {covered}")
+    return found[0]
+
+
+def _add_car_option(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--car", action="append", type=_car, help="Repeatable, e.g. 'Ioniq 5'; default: all cars"
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="ev-finder")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    load_p = sub.add_parser("load", help="Load NHTSA complaints and recalls into PostgreSQL")
-    load_p.add_argument("--make", required=True, help="Vehicle make, e.g. HYUNDAI")
-    load_p.add_argument(
-        "--model",
-        action="append",
-        required=True,
-        help="Exact NHTSA model name (repeatable), e.g. 'IONIQ 5'",
-    )
-    load_p.add_argument("--years", required=True, help="Year range or list, e.g. 2020-2025")
-    load_p.add_argument(
-        "--source",
-        choices=("both", "complaint", "recall"),
-        default="both",
-        help="Which NHTSA endpoint(s) to load",
-    )
+    sync_p = sub.add_parser("sync", help="Load the latest complaints and recalls from NHTSA")
+    _add_car_option(sync_p)
+    sync_p.add_argument("--years", default=None, help="Year range or list; default: every year")
 
-    index_p = sub.add_parser("index", help="Embed and upsert loaded records into the search table")
-    index_p.add_argument("--make", required=True, help="Vehicle make, e.g. HYUNDAI")
-    index_p.add_argument(
-        "--model",
-        action="append",
-        required=True,
-        help="Exact NHTSA model name (repeatable), e.g. 'IONIQ 5'",
-    )
-    index_p.add_argument("--years", default=None, help="Optional year range or list, e.g. 2022-2025")
+    index_p = sub.add_parser("index", help="Update the search table from the loaded records")
+    _add_car_option(index_p)
     index_p.add_argument("--batch-size", type=int, default=64, help="Embedding/upsert batch size")
     index_p.add_argument(
-        "--skip-existing",
-        action="store_true",
-        help="Skip document IDs already present in the vector table",
+        "--all", action="store_true", help="Also redo records whose text has not changed"
     )
+
+    files_p = sub.add_parser("load-files", help="Load downloaded NHTSA bulletin and investigation zips")
+    files_p.add_argument("--bulletins", nargs="+", type=Path, default=[], help="Give every bulletin zip")
+    files_p.add_argument("--investigations", type=Path, default=None)
+
+    sub.add_parser("coverage", help="Compare the database with what NHTSA last returned")
 
     eval_p = sub.add_parser(
         "eval-retrieval", help="Evaluate retrieval against a golden JSONL set"
@@ -79,49 +80,71 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _cmd_load(args: argparse.Namespace) -> int:
-    settings = get_settings()
-    years = parse_years(args.years)
-    sources: list[SourceType] = (
-        ["complaint", "recall"] if args.source == "both" else [args.source]
-    )
+def _cmd_sync(args: argparse.Namespace) -> int:
+    from ev_finder.sync import sync_cars
 
-    engine = make_engine(settings.sqlalchemy_database_url)
-    session_factory = make_session_factory(engine)
-    results: list[LoadSummary] = []
+    settings = get_settings()
+    session_factory = make_session_factory(make_engine(settings.sqlalchemy_database_url))
+
+    def _show(r: LoadSummary) -> None:
+        note = r.error_message or r.warning
+        print(
+            f"{r.source_type:9s} | {r.model_year} {r.make} {r.model} | {r.status:7s} "
+            f"{r.record_count:4d}" + (f" | {note}" if note else ""),
+            flush=True,
+        )
 
     with NhtsaClient(
         base_url=settings.nhtsa_base_url,
         timeout_seconds=settings.nhtsa_timeout_seconds,
         max_retries=settings.nhtsa_max_retries,
     ) as client:
-        for model in args.model:
-            for year in years:
-                for source in sources:
-                    with session_factory() as session:
-                        res = load_vehicle_year(
-                            session,
-                            client,
-                            source_type=source,
-                            make=args.make,
-                            model=model,
-                            model_year=year,
-                        )
-                    results.append(res)
-                    err = f" error={res.error_message}" if res.error_message else ""
-                    print(
-                        f"{res.source_type:9s} | {res.make} {res.model} {res.model_year} | "
-                        f"status={res.status:7s} count={res.record_count:4d} "
-                        f"http={res.http_status}{err}",
-                        flush=True,
-                    )
+        results = sync_cars(
+            session_factory,
+            client,
+            args.car or VEHICLES,
+            years=parse_years(args.years) if args.years else None,
+            on_result=_show,
+        )
 
-    errors = [r for r in results if r.status == "error"]
-    print(
-        f"Done: {len(results)} jobs, {len(errors)} errors, "
-        f"total records processed={sum(r.record_count for r in results)}"
-    )
-    return 1 if errors else 0
+    problems = [r for r in results if r.status == "error" or r.warning]
+    print(f"Done: {len(results)} checks, {len(problems)} need attention")
+    for r in problems:
+        _show(r)
+    return 1 if problems else 0
+
+
+def _cmd_load_files(args: argparse.Namespace) -> int:
+    from ev_finder.bulletins import FileLoadResult, load_bulletins, load_investigations
+
+    session_factory = make_session_factory(make_engine(get_settings().sqlalchemy_database_url))
+
+    def _show(kind: str, r: FileLoadResult) -> None:
+        cars = ", ".join(f"{model} {n}" for model, n in r.per_car.items())
+        print(f"{kind}: {r.documents} loaded ({cars}); {r.skipped_unknown_year} rows without a year")
+
+    with session_factory() as session:
+        if args.bulletins:
+            _show("bulletins", load_bulletins(session, args.bulletins))
+        if args.investigations:
+            _show("investigations", load_investigations(session, args.investigations))
+    return 0
+
+
+def _cmd_coverage() -> int:
+    from ev_finder.sync import coverage_rows
+
+    with make_session_factory(make_engine(get_settings().sqlalchemy_database_url))() as session:
+        rows = coverage_rows(session)
+    for r in rows:
+        flag = "" if r.ok else "  <-- check"
+        print(
+            f"{r.source_type:13s} | {r.model_year} {r.model:9s} | NHTSA {r.reported:4d} | "
+            f"stored {r.stored:4d}{flag}"
+        )
+    bad = sum(not r.ok for r in rows)
+    print(f"{len(rows)} car-years checked, {bad} do not match")
+    return 1 if bad or not rows else 0
 
 
 def _cmd_index(args: argparse.Namespace) -> int:
@@ -130,11 +153,10 @@ def _cmd_index(args: argparse.Namespace) -> int:
         batch_upsert_documents,
         build_documents_from_db,
         check_vector_table,
+        delete_stale_documents,
     )
 
     settings = get_settings()
-    years = parse_years(args.years) if args.years else None
-
     sync_engine = make_engine(settings.sqlalchemy_database_url)
     check_vector_table(
         sync_engine,
@@ -151,25 +173,26 @@ def _cmd_index(args: argparse.Namespace) -> int:
     session_factory = make_session_factory(sync_engine)
 
     total = 0
-    for model in args.model:
+    for car in args.car or VEHICLES:
         with session_factory() as session:
-            docs = build_documents_from_db(
-                session, make=args.make, model=model, years=years
-            )
+            docs = build_documents_from_db(session, make=car.make, model=car.model)
         count = batch_upsert_documents(
             sync_engine,
             embedding_service,
             table_name=settings.vector_table_name,
             documents=docs,
             batch_size=args.batch_size,
-            skip_existing=args.skip_existing,
+            skip_existing=not args.all,
+        )
+        removed = delete_stale_documents(
+            sync_engine,
+            table_name=settings.vector_table_name,
+            make=car.make,
+            model=car.model,
+            documents=docs,
         )
         total += count
-        print(
-            f"indexed | {args.make.strip().upper()} {model.strip().upper()} | "
-            f"table={settings.vector_table_name} docs={count}",
-            flush=True,
-        )
+        print(f"indexed | {car.make} {car.model} | {count} updated, {removed} removed", flush=True)
 
     print(f"Done indexing: {total} document chunks upserted into {settings.vector_table_name}")
     return 0
@@ -177,7 +200,6 @@ def _cmd_index(args: argparse.Namespace) -> int:
 
 def _cmd_eval_retrieval(args: argparse.Namespace) -> int:
     import json
-    from pathlib import Path
 
     from ev_finder.embeddings import build_embeddings
     from ev_finder.eval_retrieval import (
@@ -232,7 +254,6 @@ def _cmd_eval_retrieval(args: argparse.Namespace) -> int:
 
 def _cmd_eval_answers(args: argparse.Namespace) -> int:
     import json
-    from pathlib import Path
 
     from ev_finder.embeddings import build_embeddings
     from ev_finder.eval_answers import (
@@ -301,8 +322,12 @@ def _cmd_eval_answers(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    if args.command == "load":
-        return _cmd_load(args)
+    if args.command == "sync":
+        return _cmd_sync(args)
+    if args.command == "load-files":
+        return _cmd_load_files(args)
+    if args.command == "coverage":
+        return _cmd_coverage()
     if args.command == "index":
         return _cmd_index(args)
     if args.command == "eval-retrieval":

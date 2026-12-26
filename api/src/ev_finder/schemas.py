@@ -3,6 +3,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from ev_finder.privacy import redact_all
+
 MIN_PLAUSIBLE_INCIDENT_DATE = date(2010, 1, 1)
 
 
@@ -139,9 +141,9 @@ class NormalizedRecall(BaseModel):
 def normalize_complaint(
     payload: dict[str, Any], *, make: str, model: str, model_year: int
 ) -> NormalizedComplaint:
-    parsed = NhtsaComplaintRaw.model_validate(payload)
-    sanitized = strip_vin(payload)
+    sanitized = redact_all(strip_vin(payload))
     assert_no_vin(sanitized)
+    parsed = NhtsaComplaintRaw.model_validate(sanitized)
 
     date_filed = parse_mmddyyyy(parsed.dateComplaintFiled)
     incident_parsed = parse_mmddyyyy(parsed.dateOfIncident)

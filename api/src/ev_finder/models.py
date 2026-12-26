@@ -117,7 +117,8 @@ class SyncRun(Base):
     __tablename__ = "sync_runs"
     __table_args__ = (
         CheckConstraint(
-            "source_type IN ('complaint', 'recall')", name="ck_sync_runs_source_type"
+            "source_type IN ('complaint', 'recall', 'bulletin', 'investigation')",
+            name="ck_sync_runs_source_type",
         ),
         CheckConstraint(
             "status IN ('success', 'empty', 'error')", name="ck_sync_runs_status"
@@ -150,3 +151,63 @@ class SyncRun(Base):
     finished_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )
+
+
+class Bulletin(Base):
+    """A manufacturer's message to dealers. NHTSA's file has the summary, not the full text."""
+
+    __tablename__ = "bulletins"
+
+    nhtsa_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    document_id: Mapped[str] = mapped_column(Text)
+    communication_type: Mapped[str] = mapped_column(Text)
+    communication_date: Mapped[date | None] = mapped_column(Date)
+    added_date: Mapped[date | None] = mapped_column(Date)
+    campaign_id: Mapped[str | None] = mapped_column(Text)
+    components: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    summary: Mapped[str] = mapped_column(Text)
+    synced_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class BulletinVehicle(Base):
+    __tablename__ = "bulletin_vehicles"
+    __table_args__ = (Index("idx_bulletin_vehicles_lookup", "make", "model", "model_year"),)
+
+    nhtsa_id: Mapped[str] = mapped_column(
+        Text, ForeignKey("bulletins.nhtsa_id", ondelete="CASCADE"), primary_key=True
+    )
+    make: Mapped[str] = mapped_column(Text, primary_key=True)
+    model: Mapped[str] = mapped_column(Text, primary_key=True)
+    model_year: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+
+
+class Investigation(Base):
+    __tablename__ = "investigations"
+
+    action_number: Mapped[str] = mapped_column(Text, primary_key=True)
+    manufacturer: Mapped[str] = mapped_column(Text)
+    opened_date: Mapped[date | None] = mapped_column(Date)
+    closed_date: Mapped[date | None] = mapped_column(Date)
+    campaign_numbers: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    components: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    subject: Mapped[str] = mapped_column(Text)
+    summary: Mapped[str] = mapped_column(Text)
+    synced_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class InvestigationVehicle(Base):
+    __tablename__ = "investigation_vehicles"
+    __table_args__ = (
+        Index("idx_investigation_vehicles_lookup", "make", "model", "model_year"),
+    )
+
+    action_number: Mapped[str] = mapped_column(
+        Text, ForeignKey("investigations.action_number", ondelete="CASCADE"), primary_key=True
+    )
+    make: Mapped[str] = mapped_column(Text, primary_key=True)
+    model: Mapped[str] = mapped_column(Text, primary_key=True)
+    model_year: Mapped[int] = mapped_column(SmallInteger, primary_key=True)

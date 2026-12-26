@@ -1,13 +1,14 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Literal
 
-from sqlalchemy import func
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from ev_finder.models import Complaint, Recall, RecallVehicle, SyncRun
-from ev_finder.nhtsa_client import NhtsaApiError, NhtsaClient
+from ev_finder.nhtsa_client import FetchResult, NhtsaApiError, NhtsaClient
 from ev_finder.schemas import (
     NormalizedComplaint,
     NormalizedRecall,
@@ -28,6 +29,8 @@ class LoadSummary:
     record_count: int
     http_status: int | None
     error_message: str | None = None
+    # Stored, but worth a look
+    warning: str | None = None
 
 
 def upsert_complaints(session: Session, rows: list[NormalizedComplaint]) -> int:
@@ -180,6 +183,114 @@ def _record_sync_run(
     )
 
 
+def fetch_vehicle_year(
+    client: NhtsaClient,
+    *,
+    source_type: SourceType,
+    make: str,
+    nhtsa_models: Sequence[str],
+    model_year: int,
+) -> FetchResult | NhtsaApiError:
+    """Records under every given NHTSA name. One failure fails all, so totals stay honest."""
+    fetch = client.fetch_complaints if source_type == "complaint" else client.fetch_recalls
+    try:
+        results = [fetch(make=make, model=name, model_year=model_year) for name in nhtsa_models]
+    except NhtsaApiError as exc:
+        return exc
+    records = [record for result in results for record in result.records]
+    return FetchResult(
+        records=records,
+        http_status=200 if records else results[-1].http_status,
+        is_empty=not records,
+    )
+
+
+def store_vehicle_year(
+    session: Session,
+    fetched: FetchResult | NhtsaApiError,
+    *,
+    source_type: SourceType,
+    make: str,
+    model: str,
+    model_year: int,
+) -> LoadSummary:
+    started_at = datetime.now(timezone.utc)
+
+    def _finish(status: Literal["success", "empty", "error"], count: int = 0,
+                error: str | None = None, warning: str | None = None) -> LoadSummary:
+        summary = LoadSummary(
+            source_type=source_type,
+            make=make,
+            model=model,
+            model_year=model_year,
+            status=status,
+            record_count=count,
+            http_status=(
+                fetched.status_code if isinstance(fetched, NhtsaApiError) else fetched.http_status
+            ),
+            error_message=error,
+            warning=warning,
+        )
+        _record_sync_run(
+            session,
+            summary=summary,
+            started_at=started_at,
+            finished_at=datetime.now(timezone.utc),
+        )
+        session.commit()
+        return summary
+
+    if isinstance(fetched, NhtsaApiError):
+        return _finish("error", error=str(fetched))
+
+    previous = session.scalar(
+        select(SyncRun.record_count)
+        .where(
+            SyncRun.source_type == source_type,
+            SyncRun.make == make,
+            SyncRun.model == model,
+            SyncRun.model_year == model_year,
+            SyncRun.status != "error",
+        )
+        .order_by(SyncRun.finished_at.desc(), SyncRun.id.desc())
+        .limit(1)
+    ) or 0
+    if not fetched.records:
+        if previous:
+            return _finish(
+                "error", error=f"NHTSA returned 0 records but had {previous} last time."
+            )
+        return _finish("empty")
+
+    try:
+        if source_type == "complaint":
+            count = upsert_complaints(
+                session,
+                [
+                    normalize_complaint(r, make=make, model=model, model_year=model_year)
+                    for r in fetched.records
+                ],
+            )
+        else:
+            count = upsert_recalls(
+                session,
+                [
+                    normalize_recall(r, make=make, model=model, model_year=model_year)
+                    for r in fetched.records
+                ],
+            )
+    except Exception as exc:
+        session.rollback()
+        # The full message can quote complaint text, so keep only its kind.
+        return _finish("error", error=f"Could not store records: {type(exc).__name__}")
+    warning = (
+        f"NHTSA returned {count} records but had {previous} last time."
+        if count * 2 < previous
+        else None
+    )
+    return _finish("success", count, warning=warning)
+
+
 def load_vehicle_year(
     session: Session,
     client: NhtsaClient,
@@ -189,109 +300,10 @@ def load_vehicle_year(
     model: str,
     model_year: int,
 ) -> LoadSummary:
-    canon_make = make.strip().upper()
-    canon_model = model.strip().upper()
-    started_at = datetime.now(timezone.utc)
-
-    try:
-        if source_type == "complaint":
-            fetched = client.fetch_complaints(
-                make=canon_make, model=canon_model, model_year=model_year
-            )
-        else:
-            fetched = client.fetch_recalls(
-                make=canon_make, model=canon_model, model_year=model_year
-            )
-    except NhtsaApiError as exc:
-        summary = LoadSummary(
-            source_type=source_type,
-            make=canon_make,
-            model=canon_model,
-            model_year=model_year,
-            status="error",
-            record_count=0,
-            http_status=exc.status_code,
-            error_message=str(exc),
-        )
-        _record_sync_run(
-            session,
-            summary=summary,
-            started_at=started_at,
-            finished_at=datetime.now(timezone.utc),
-        )
-        session.commit()
-        return summary
-
-    if fetched.is_empty or not fetched.records:
-        summary = LoadSummary(
-            source_type=source_type,
-            make=canon_make,
-            model=canon_model,
-            model_year=model_year,
-            status="empty",
-            record_count=0,
-            http_status=fetched.http_status,
-        )
-        _record_sync_run(
-            session,
-            summary=summary,
-            started_at=started_at,
-            finished_at=datetime.now(timezone.utc),
-        )
-        session.commit()
-        return summary
-
-    try:
-        if source_type == "complaint":
-            normalized_c = [
-                normalize_complaint(
-                    item, make=canon_make, model=canon_model, model_year=model_year
-                )
-                for item in fetched.records
-            ]
-            count = upsert_complaints(session, normalized_c)
-        else:
-            normalized_r = [
-                normalize_recall(
-                    item, make=canon_make, model=canon_model, model_year=model_year
-                )
-                for item in fetched.records
-            ]
-            count = upsert_recalls(session, normalized_r)
-        summary = LoadSummary(
-            source_type=source_type,
-            make=canon_make,
-            model=canon_model,
-            model_year=model_year,
-            status="success",
-            record_count=count,
-            http_status=fetched.http_status,
-        )
-        _record_sync_run(
-            session,
-            summary=summary,
-            started_at=started_at,
-            finished_at=datetime.now(timezone.utc),
-        )
-        session.commit()
-        return summary
-    except Exception as exc:
-        session.rollback()
-        summary = LoadSummary(
-            source_type=source_type,
-            make=canon_make,
-            model=canon_model,
-            model_year=model_year,
-            status="error",
-            record_count=0,
-            http_status=fetched.http_status,
-            error_message=f"{type(exc).__name__}: {exc}",
-        )
-        _record_sync_run(
-            session,
-            summary=summary,
-            started_at=started_at,
-            finished_at=datetime.now(timezone.utc),
-        )
-        session.commit()
-        return summary
+    make, model = make.strip().upper(), model.strip().upper()
+    fetched = fetch_vehicle_year(
+        client, source_type=source_type, make=make, nhtsa_models=[model], model_year=model_year
+    )
+    return store_vehicle_year(
+        session, fetched, source_type=source_type, make=make, model=model, model_year=model_year
+    )

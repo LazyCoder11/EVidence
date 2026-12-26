@@ -89,7 +89,8 @@ def clean_db(db_engine: Engine) -> Engine:
     with db_engine.begin() as conn:
         conn.execute(
             text(
-                "TRUNCATE complaints, recall_vehicles, recalls, sync_runs, ev_documents "
+                "TRUNCATE complaints, recall_vehicles, recalls, sync_runs, ev_documents, "
+                "bulletins, bulletin_vehicles, investigations, investigation_vehicles "
                 "RESTART IDENTITY"
             )
         )

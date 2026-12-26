@@ -1,4 +1,6 @@
 import logging
+import re
+from collections import Counter
 from collections.abc import Callable
 from typing import Any, Protocol
 
@@ -23,7 +25,11 @@ from ev_finder.qa_schemas import (
     SourceRecord,
     YearCountDTO,
 )
-from ev_finder.retrieval import RecallLookupResult, lookup_recalls_sql
+from ev_finder.retrieval import (
+    RecallLookupResult,
+    compute_bm25_scores,
+    lookup_recalls_sql,
+)
 from ev_finder.vehicles import VEHICLES, find_vehicles, mentions_other_car, resolve_vehicle
 
 logger = logging.getLogger(__name__)
@@ -224,6 +230,33 @@ def _complaint_sources(docs: list[tuple[Document, float]]) -> list[SourceRecord]
     return out
 
 
+# Beyond this, a small model starts to miss or mix up recalls.
+MAX_RECALLS_FOR_AI = 12
+_WORD_RE = re.compile(r"[a-z0-9]{3,}")
+
+
+def select_recalls_for_ai(question: str, recalls: list[SourceRecord]) -> list[SourceRecord]:
+    """The recalls closest to the question. Do-not-drive and park-outside ones always stay."""
+    if len(recalls) <= MAX_RECALLS_FOR_AI:
+        return recalls
+
+    # Five letters is a crude word stem: "charge" and "charging" both become "charg".
+    def _stems(value: str) -> Counter[str]:
+        return Counter(w[:5] for w in _WORD_RE.findall(value.lower()))
+
+    scores = compute_bm25_scores(
+        _stems(question), [_stems(f"{r.component} {r.excerpt}") for r in recalls]
+    )
+
+    def _rank(i: int) -> tuple[bool, float, int]:
+        flags = recalls[i].flags
+        urgent = bool(flags.get("park_it") or flags.get("park_outside"))
+        return not urgent, -scores[i], i
+
+    chosen = sorted(sorted(range(len(recalls)), key=_rank)[:MAX_RECALLS_FOR_AI])
+    return [recalls[i] for i in chosen]
+
+
 def build_answer_prompt(
     question: str,
     *,
@@ -408,12 +441,19 @@ def answer_question(
             last_synced_at=recall_lookup.last_synced_at,
         )
 
+    shown_recalls = select_recalls_for_ai(request.question, recall_sources)
+    notes = []
+    if len(shown_recalls) < len(recall_sources):
+        notes.append(
+            f"The written answer looked at {len(shown_recalls)} of the {len(recall_sources)} "
+            "recalls for this car. All of them are listed below."
+        )
     prompt = build_answer_prompt(
-        request.question, recalls=recall_sources, complaints=complaint_sources
+        request.question, recalls=shown_recalls, complaints=complaint_sources
     )
     raw_answer = generator.generate(SYSTEM_ANSWER_PROMPT, prompt)
 
-    retrieved_ids = {s.record_id for s in recall_sources} | {
+    retrieved_ids = {s.record_id for s in shown_recalls} | {
         s.record_id for s in complaint_sources
     }
     review = review_answer(
@@ -447,6 +487,10 @@ def answer_question(
     removed = len(review.removed)
     if removed:
         logger.info("Removed statements without a source: %s", review.removed)
+        notes.append(
+            f"{removed} statement{'' if removed == 1 else 's'} without a source "
+            f"{'was' if removed == 1 else 'were'} removed."
+        )
     nothing_found = not review.cited_ids and says_nothing_found(review.text)
     return AskResponse(
         status="no_evidence" if nothing_found else "answered",
@@ -458,10 +502,5 @@ def answer_question(
         recall_notice=recall_notice,
         cited_ids=review.cited_ids,
         last_synced_at=recall_lookup.last_synced_at,
-        warnings=[
-            f"{removed} statement{'' if removed == 1 else 's'} without a source "
-            f"{'was' if removed == 1 else 'were'} removed."
-        ]
-        if removed
-        else [],
+        warnings=notes,
     )

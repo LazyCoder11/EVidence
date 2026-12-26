@@ -56,6 +56,8 @@ def get_vehicle_last_synced_at(
     if source_type is not None:
         where.append("source_type = :source_type")
         params["source_type"] = source_type
+    else:
+        where.append("source_type IN ('complaint', 'recall')")
     return session.execute(
         text(f"SELECT MAX(finished_at) FROM sync_runs WHERE {' AND '.join(where)}"),
         params,

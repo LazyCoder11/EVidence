@@ -377,3 +377,58 @@ def test_ai_service_failure_gives_a_clear_message(
     assert "secret" not in res.text and "org_123" not in res.text
     # Without this header the browser hides the message and shows "Failed to fetch".
     assert res.headers["access-control-allow-origin"] == "http://localhost:3000"
+
+
+def _many_recalls(sf: Any) -> None:
+    from datetime import date
+
+    from ev_finder.models import Recall, RecallVehicle
+
+    parts = ["seat belt", "wiper", "camera", "hood latch", "window", "airbag", "horn", "display",
+             "mirror", "tail light", "charging port", "door handle", "suspension link", "chime",
+             "defroster"]
+    with sf() as s:
+        for i, part in enumerate(parts):
+            num = f"20V{i:03d}000"
+            s.add(Recall(campaign_number=num, component=part.upper(), summary=f"The {part} may fail.",
+                         consequence="Crash risk.", remedy="Dealers will repair it.", raw_json={},
+                         report_received_date=date(2020, 1, 1 + i), park_outside=i == 0))
+            s.flush()
+            s.add(RecallVehicle(campaign_number=num, make="TESLA", model="MODEL 3", model_year=2020))
+        s.commit()
+
+
+def test_long_recall_lists_are_trimmed_for_the_ai_but_not_for_the_user(client_env: Any) -> None:
+    client, sf = client_env
+    _many_recalls(sf)
+    gen = FakeGenerator("- The charging port may fail. [20V010000]")
+    app.dependency_overrides[get_extractor] = lambda: FakeExtractor(
+        ExtractedQuery(make="TESLA", model="MODEL 3", model_year=2020))
+    app.dependency_overrides[get_generator] = lambda: gen
+    app.dependency_overrides[get_retriever] = lambda: (lambda q, text: [])
+
+    body = client.post("/ask", json={"question": "2020 Model 3 won't charge, any recall?"}).json()
+    prompt = gen.calls[0][1]
+    assert prompt.count("[20V") == 12
+    assert "[20V010000]" in prompt  # matches the question
+    assert "[20V000000]" in prompt  # park-outside recalls always reach the AI
+    assert len(body["recalls"]) == 15
+    assert any("12 of the 15" in w for w in body["warnings"])
+
+
+def test_bulletin_loads_do_not_change_the_recall_sync_date(client_env: Any) -> None:
+    from datetime import datetime, timezone
+
+    from ev_finder.models import SyncRun
+
+    client, sf = client_env
+    before = client.get("/vehicles").json()["last_synced_at"]
+    later = datetime(2027, 1, 1, tzinfo=timezone.utc)
+    with sf() as s:
+        s.add(SyncRun(source_type="bulletin", make="HYUNDAI", model="IONIQ 5", model_year=2022,
+                      status="success", record_count=1, started_at=later, finished_at=later))
+        s.commit()
+        from ev_finder.counts import count_by_year
+        synced = count_by_year(s, make="HYUNDAI", model="IONIQ 5").last_synced_at
+        assert synced.year == 2026
+    assert client.get("/vehicles").json()["last_synced_at"] == before

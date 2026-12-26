@@ -22,6 +22,7 @@ class Vehicle:
     make: str
     model: str
     pattern: re.Pattern[str]
+    first_year: int
     family: RecallFamily | None = None
 
 
@@ -31,16 +32,18 @@ VEHICLES: tuple[Vehicle, ...] = (
         "HYUNDAI",
         "IONIQ 5 N",
         re.compile(r"\bioniq[\s-]*5[\s-]*[\"'\u201c\u201d]*n\b[\"'\u201c\u201d]*", re.I),
+        2025,
         RecallFamily("IONIQ 5", 2025, "ioniq\\s*5\\s*[\"'\u201c\u201d]*n([^a-z]|$)"),
     ),
-    Vehicle("HYUNDAI", "IONIQ 5", re.compile(r"\bioniq[\s-]*5\b", re.I)),
-    Vehicle("TESLA", "MODEL 3", re.compile(r"\bmodel[\s-]*3\b", re.I)),
-    Vehicle("CHEVROLET", "BOLT EUV", re.compile(r"\bbolt[\s-]*euv\b", re.I)),
+    Vehicle("HYUNDAI", "IONIQ 5", re.compile(r"\bioniq[\s-]*5\b", re.I), 2022),
+    Vehicle("TESLA", "MODEL 3", re.compile(r"\bmodel[\s-]*3\b", re.I), 2017),
+    Vehicle("CHEVROLET", "BOLT EUV", re.compile(r"\bbolt[\s-]*euv\b", re.I), 2022),
     # A bare "bolt" is usually hardware, so it needs a capital, a brand or a year.
     Vehicle(
         "CHEVROLET",
         "BOLT EV",
         re.compile(r"(?i:\bbolt[\s-]*ev\b|\b(?:chevy|chevrolet|20\d\d)\s+bolt\b)|\bB(?:olt|OLT)\b"),
+        2017,
     ),
 )
 

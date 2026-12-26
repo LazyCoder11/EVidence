@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 from collections.abc import Sequence
@@ -100,23 +101,25 @@ def batch_upsert_documents(
 
     pending: list[Document] = list(documents)
     if skip_existing:
-        all_ids = [doc.id for doc in pending if doc.id]
-        if all_ids:
-            with sync_engine.connect() as conn:
-                existing_ids = set(
-                    conn.execute(
-                        text(
-                            f'SELECT "{ID_COLUMN}"::text FROM "{schema}"."{table}" '
-                            f'WHERE "{ID_COLUMN}" = ANY(CAST(:ids AS uuid[]))'
-                        ),
-                        {"ids": all_ids},
-                    ).scalars()
-                )
-            pending = [doc for doc in pending if doc.id not in existing_ids]
-            print(
-                f"skip_existing: {len(existing_ids)} already indexed, {len(pending)} remaining",
-                flush=True,
+        with sync_engine.connect() as conn:
+            stored = dict(
+                conn.execute(
+                    text(
+                        f'SELECT "{ID_COLUMN}"::text, md5("{CONTENT_COLUMN}") '
+                        f'FROM "{schema}"."{table}" WHERE "{ID_COLUMN}" = ANY(CAST(:ids AS uuid[]))'
+                    ),
+                    {"ids": [doc.id for doc in pending if doc.id]},
+                ).all()
             )
+        pending = [
+            doc
+            for doc in pending
+            if stored.get(doc.id) != hashlib.md5(doc.page_content.encode("utf-8")).hexdigest()
+        ]
+        print(
+            f"skip_existing: {len(documents) - len(pending)} unchanged, {len(pending)} to index",
+            flush=True,
+        )
         if not pending:
             return 0
 
@@ -172,6 +175,32 @@ def batch_upsert_documents(
         print(f"  upserted {total}/{len(pending)} docs", flush=True)
 
     return total
+
+
+def delete_stale_documents(
+    sync_engine: Engine,
+    *,
+    table_name: str,
+    make: str,
+    model: str,
+    documents: Sequence[Document],
+) -> int:
+    """Remove one car's search entries that its records no longer produce.
+
+    `documents` must be the car's complete set. An empty set removes nothing, because it
+    more likely means a failed load than a car with no records.
+    """
+    if not documents:
+        return 0
+    table = _validate_ident(table_name)
+    with sync_engine.begin() as conn:
+        return conn.execute(
+            text(
+                f'DELETE FROM "{table}" WHERE make = :make AND model = :model '
+                f'AND NOT ("{ID_COLUMN}" = ANY(CAST(:ids AS uuid[])))'
+            ),
+            {"make": make, "model": model, "ids": [d.id for d in documents]},
+        ).rowcount
 
 
 def build_documents_from_db(

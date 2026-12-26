@@ -78,6 +78,15 @@ class NhtsaClient:
             count_key="Count",
         )
 
+    def fetch_model_names(self, *, make: str, model_year: int, source_type: str) -> list[str]:
+        """Every name NHTSA files a brand's cars under, e.g. "MODEL 3 (ALL VARIANTS)"."""
+        found = self._fetch(
+            path="/products/vehicle/models",
+            params={"modelYear": model_year, "make": make, "issueType": source_type[0]},
+            count_key="count",
+        )
+        return list(dict.fromkeys(str(r.get("model", "")).strip() for r in found.records))
+
     def _fetch(
         self, *, path: str, params: dict[str, Any], count_key: str
     ) -> FetchResult:

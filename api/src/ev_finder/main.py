@@ -134,6 +134,7 @@ def list_vehicles(session: Session = Depends(get_db)) -> dict[str, Any]:
                        MAX(finished_at) AS last_synced_at
                 FROM sync_runs
                 WHERE status IN ('success', 'empty')
+                  AND source_type IN ('complaint', 'recall')
                 GROUP BY make, model
             )
             SELECT y.make, y.model, y.years,

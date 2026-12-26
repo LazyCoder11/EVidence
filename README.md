@@ -17,12 +17,20 @@ cd api; ..\.venv\Scripts\alembic.exe upgrade head; cd ..
 cd web; npm install; cd ..
 ```
 
-3. Load and index one car (repeat for the others):
+3. Load the records, then build the search table (run both from the project folder):
 
 ```powershell
-.venv\Scripts\python.exe -m ev_finder.cli load --make HYUNDAI --model "IONIQ 5" --years 2022-2025
-.venv\Scripts\python.exe -m ev_finder.cli index --make HYUNDAI --model "IONIQ 5"
+.venv\Scripts\python.exe -m ev_finder.cli sync
+.venv\Scripts\python.exe -m ev_finder.cli index
 ```
+
+## Keep the data current
+- `sync` loads complaints and recalls for every covered car. It finds the names NHTSA files each car under, and reports a problem if a car that had records suddenly returns none. Add `--car "Model 3"` to limit it.
+- `index` updates search for new or changed records and removes leftovers.
+- `load-files --bulletins <zip> <zip> --investigations <zip>` loads NHTSA's [bulletin](https://www.nhtsa.gov/nhtsa-datasets-and-apis) and investigation files. Give every bulletin zip each time.
+- `coverage` compares the database with what NHTSA returned.
+
+All four write to or read the database in `.env`.
 
 ## Run
 Use two terminals, then open http://localhost:3000.

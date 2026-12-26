@@ -18,6 +18,7 @@ from ev_finder.retrieval import (
 )
 from ev_finder.vector_store import (
     batch_upsert_documents,
+    delete_stale_documents,
     check_vector_table,
 )
 
@@ -255,3 +256,44 @@ def test_lookup_recalls_sql_dedupes_and_tracks_sync_date(db_session: Session) ->
     assert yr2025_res.recalls == []
     assert yr2025_res.has_successful_sync is True
     assert yr2025_res.last_synced_at == datetime(2026, 12, 25, 11, 1, tzinfo=timezone.utc)
+
+
+def _doc(n: int, content: str, model: str = "IONIQ 5") -> Document:
+    return Document(
+        id=f"00000000-0000-5000-8000-0000000000{n:02d}",
+        page_content=content,
+        metadata={"source_type": "complaint", "record_id": str(n), "make": "HYUNDAI",
+                  "model": model, "model_year": 2022, "component": "STEERING",
+                  "record_date": "2024-01-01"},
+    )
+
+
+def _contents(engine: Engine) -> list[str]:
+    with engine.connect() as conn:
+        return list(conn.execute(text("SELECT content FROM ev_documents ORDER BY content")).scalars())
+
+
+def test_reindexing_updates_changed_text_and_removes_leftovers(pg_test_env: Any) -> None:
+    engine, embeddings = pg_test_env
+    batch_upsert_documents(
+        engine, embeddings, table_name=TEST_TABLE,
+        documents=[_doc(1, "a same"), _doc(2, "b call 555-234-5678"), _doc(3, "c leftover"),
+                   _doc(4, "d other car", model="IONIQ 5 N")],
+    )
+    current = [_doc(1, "a same"), _doc(2, "b call [phone removed]")]
+    assert batch_upsert_documents(
+        engine, embeddings, table_name=TEST_TABLE, documents=current, skip_existing=True
+    ) == 1  # only the changed one is embedded again
+    assert delete_stale_documents(
+        engine, table_name=TEST_TABLE, make="HYUNDAI", model="IONIQ 5", documents=current
+    ) == 1
+    assert _contents(engine) == ["a same", "b call [phone removed]", "d other car"]
+
+
+def test_no_documents_never_wipes_a_car(pg_test_env: Any) -> None:
+    engine, embeddings = pg_test_env
+    batch_upsert_documents(engine, embeddings, table_name=TEST_TABLE, documents=[_doc(1, "a")])
+    assert delete_stale_documents(
+        engine, table_name=TEST_TABLE, make="HYUNDAI", model="IONIQ 5", documents=[]
+    ) == 0
+    assert _contents(engine) == ["a"]

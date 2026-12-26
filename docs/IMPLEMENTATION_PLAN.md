@@ -1,6 +1,6 @@
 # EVidence: troubleshooting agent implementation plan
 
-Written 2026-12-26. Status: Phases 0 and 1 are built and tested. Migrations 0002 and 0003 were applied to the live database on 2026-12-26. One item remains: rerunning the accuracy evals once the AI limit allows.
+Written 2026-12-26. Status: Phases 0 and 1 are built and tested. Migrations 0002 and 0003 were applied to the live database on 2026-12-26. The accuracy evals still need a rerun once the AI limit allows. Phase 2 loaders are built, and a trial load on a private database matched NHTSA for all 140 car-years. The live database has not been reloaded yet.
 
 ## 1. What we are building
 
@@ -57,18 +57,18 @@ Existing search and count questions keep working as a separate "look up records"
 |---|---|---|
 | NHTSA complaints | Symptoms in owners' words | Loaded, with gaps |
 | NHTSA recalls | Official defects and remedies | Loaded, with gaps |
-| NHTSA manufacturer communications | Service bulletins, repair instructions, warranty extensions | Files confirmed available, not loaded |
-| NHTSA investigations | Problems under review | File confirmed available, not loaded |
+| NHTSA manufacturer communications | Service bulletins, repair instructions, warranty extensions | 1,120 for our cars; loader tested, not live yet |
+| NHTSA investigations | Problems under review | 21 for our cars; loader tested, not live yet |
 | Owner's manuals | Warning messages, safe owner steps | Usage terms must be checked first |
 
-The bulletin files hold a summary of up to 4,000 characters plus car, date, component and type. We must still check how many cover our five models, and whether the full documents are needed for repair detail.
+The bulletin files hold a summary of up to 4,000 characters plus car, date, component and type. Coverage: Bolt EV 844, Bolt EUV 500, Model 3 148, Ioniq 5 94, Ioniq 5 N 18 (some cover several cars). Known gaps: bulletins NHTSA received before 2020 are in an older file we don't have, the 2025 Model 3 has only 4, and many summaries are too short for repair detail.
 
 ### New tables
 
 | Table | Purpose |
 |---|---|
-| `service_bulletins`, `bulletin_vehicles` | Bulletins and the cars they cover |
-| `investigations` | NHTSA investigations and any linked recall |
+| `bulletins`, `bulletin_vehicles` | Bulletins and the cars they cover |
+| `investigations`, `investigation_vehicles` | NHTSA investigations, linked recalls and cars |
 | `issue_cards` | One known issue, with version and review status |
 | `issue_evidence` | Links each statement on a card to its source record |
 | `troubleshooting_cases` | Steps and outcome of a session; no VINs or contact details |
@@ -193,7 +193,7 @@ Rules:
 
 | Needed | By |
 |---|---|
-| Approval to download three NHTSA files: two bulletin files (2020–2024 and 2025–2026) and the investigations file | Phase 2 |
+| Decide where the scheduled sync runs | Phase 2 |
 | Approval to reload live data after a backup | Phase 2 |
 | An EV technician to review cards | Phase 3 |
 | AI provider and monthly budget | Phase 4 |
