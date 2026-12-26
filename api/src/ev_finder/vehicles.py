@@ -68,6 +68,22 @@ def find_vehicles(text: str) -> list[Vehicle]:
     return found
 
 
+def find_model_year(text: str) -> int | None:
+    """The year written right beside a covered car, if there is exactly one."""
+    years: set[int] = set()
+    for vehicle in VEHICLES:
+        for car in vehicle.pattern.finditer(text):
+            # The match itself may include the year, as in "2020 Bolt".
+            before = re.search(
+                r"\b(20[12]\d)\b(?:\s+(?:hyundai|tesla|chevrolet|chevy))?\s*$",
+                text[: car.start()], re.I,
+            )
+            inside = re.match(r"(20[12]\d)\b", car.group())
+            after = re.match(r"\s*\(?(20[12]\d)\b", text[car.end():])
+            years.update(int(m.group(1)) for m in (before, inside, after) if m)
+    return years.pop() if len(years) == 1 else None
+
+
 def mentions_other_car(text: str) -> bool:
     return bool(_OTHER_CARS.search(text))
 

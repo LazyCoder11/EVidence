@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     hybrid_bm25_weight: float = 0.7
     groq_api_key: str = ""
     chat_model_name: str = "openai/gpt-oss-120b"
+    # Tried in order when the main model fails. Groq counts its daily limit per model.
+    chat_fallback_model_names: str = "openai/gpt-oss-20b,qwen/qwen3.8-27b"
 
     @property
     def sqlalchemy_database_url(self) -> str:

@@ -178,7 +178,7 @@ Rules:
 | Bulletins lack enough repair detail | Check coverage in Phase 2 before writing cards; narrow the issue list if needed |
 | No technician available | Cards stay unapproved; the app offers only record lookup and dealer guidance |
 | Too few cases with a confirmed repair | Report small samples honestly; collect outcomes during the trial |
-| Free AI limits block testing | Reduce calls through code-based car matching; choose a paid plan before Phase 4 |
+| Free AI limits block testing | Two backup models take over (100 requests a day each); choose a paid plan before Phase 4 |
 | Complaint counts mistaken for failure rates | Never rank a cause by complaint count alone |
 | Manual copyright or usage terms | Link to the manual or skip it unless use is permitted |
 

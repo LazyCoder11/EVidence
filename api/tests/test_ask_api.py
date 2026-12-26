@@ -445,3 +445,16 @@ def test_blocked_sentence_is_logged_for_review(client_env: Any, caplog: Any) -> 
         body = client.post("/ask", json={"question": "2022 Ioniq 5 ICCU?"}).json()
     assert body["status"] == "rejected" and "safe to drive" not in str(body)
     assert "Your car is safe to drive" in caplog.text and "may fail" not in caplog.text
+
+
+def test_year_in_the_question_is_used_when_the_ai_misses_it(client_env: Any) -> None:
+    client, _ = client_env
+    app.dependency_overrides[get_extractor] = lambda: FakeExtractor(
+        ExtractedQuery(make="HYUNDAI", model="IONIQ 5", intent="count"))
+    app.dependency_overrides[get_generator] = lambda: FakeGenerator("unused")
+    app.dependency_overrides[get_retriever] = lambda: (lambda q, text: [])
+    body = client.post("/ask", json={"question": "How many 2023 Ioniq 5 complaints?"}).json()
+    assert body["extracted_query"]["model_year"] == 2023
+    chosen = client.post("/ask", json={"question": "2023 Ioniq 5?", "make": "HYUNDAI",
+                                       "model": "IONIQ 5", "model_year": 2022}).json()
+    assert chosen["extracted_query"]["model_year"] == 2022

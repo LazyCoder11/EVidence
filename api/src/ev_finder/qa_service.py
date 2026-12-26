@@ -1,7 +1,7 @@
 import logging
 import re
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any, Protocol
 
 from langchain_core.documents import Document
@@ -31,7 +31,13 @@ from ev_finder.retrieval import (
     compute_bm25_scores,
     lookup_recalls_sql,
 )
-from ev_finder.vehicles import VEHICLES, find_vehicles, mentions_other_car, resolve_vehicle
+from ev_finder.vehicles import (
+    VEHICLES,
+    find_model_year,
+    find_vehicles,
+    mentions_other_car,
+    resolve_vehicle,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -76,12 +82,22 @@ class LLMUnavailableError(RuntimeError):
         )
 
 
-def _call_llm(call: Callable[[], Any]) -> Any:
-    try:
-        return call()
-    except Exception as exc:
-        logger.exception("AI service call failed")
-        raise LLMUnavailableError(rate_limited=getattr(exc, "status_code", None) == 429) from exc
+def _first_working(models: Sequence[Any], call: Callable[[Any], Any]) -> Any:
+    """Ask each model in turn until one answers."""
+    rate_limited = False
+    for number, model in enumerate(models, start=1):
+        try:
+            return call(model)
+        except Exception as exc:
+            limit_hit = getattr(exc, "status_code", None) == 429
+            rate_limited = rate_limited or limit_hit
+            logger.warning(
+                "AI model %d of %d %s",
+                number,
+                len(models),
+                "reached its limit" if limit_hit else f"failed: {type(exc).__name__}: {exc}",
+            )
+    raise LLMUnavailableError(rate_limited=rate_limited)
 
 
 class QueryExtractor(Protocol):
@@ -110,24 +126,33 @@ def build_chat_model(settings: Settings) -> Any:
     )
 
 
+def build_chat_models(settings: Settings) -> list[Any]:
+    """The main model, then its backups. Accuracy checks use only the main one."""
+    backups = [n.strip() for n in settings.chat_fallback_model_names.split(",") if n.strip()]
+    return [
+        build_chat_model(settings.model_copy(update={"chat_model_name": name}))
+        for name in dict.fromkeys([settings.chat_model_name, *backups])
+    ]
+
+
 class LangChainQueryExtractor:
-    def __init__(self, chat_model: Any) -> None:
-        self._structured = chat_model.with_structured_output(ExtractedQuery)
+    def __init__(self, *chat_models: Any) -> None:
+        self._models = [m.with_structured_output(ExtractedQuery) for m in chat_models]
 
     def extract(self, question: str) -> ExtractedQuery:
         messages = [("system", SYSTEM_EXTRACT_PROMPT), ("human", question)]
-        result = _call_llm(lambda: self._structured.invoke(messages))
-        return ExtractedQuery.model_validate(result)
+        return _first_working(
+            self._models, lambda m: ExtractedQuery.model_validate(m.invoke(messages))
+        )
 
 
 class LangChainAnswerGenerator:
-    def __init__(self, chat_model: Any) -> None:
-        self._model = chat_model
+    def __init__(self, *chat_models: Any) -> None:
+        self._models = chat_models
 
     def generate(self, system_prompt: str, user_prompt: str) -> str:
         messages = [("system", system_prompt), ("human", user_prompt)]
-        msg = _call_llm(lambda: self._model.invoke(messages))
-        return str(msg.content)
+        return _first_working(self._models, lambda m: str(m.invoke(messages).content))
 
 
 def _merge_request_overrides(
@@ -157,7 +182,10 @@ def _settle_vehicle(
                 vehicle = named[0]
     if vehicle is None:
         return extracted
-    return extracted.model_copy(update={"make": vehicle.make, "model": vehicle.model})
+    updates: dict[str, Any] = {"make": vehicle.make, "model": vehicle.model}
+    if not chosen_in_ui and (year := find_model_year(question)):
+        updates["model_year"] = year
+    return extracted.model_copy(update=updates)
 
 
 def _not_covered_answer(make: str, model: str) -> str:

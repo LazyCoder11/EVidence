@@ -21,7 +21,7 @@ from ev_finder.qa_service import (
     QueryExtractor,
     RetrieverFn,
     answer_question,
-    build_chat_model,
+    build_chat_models,
 )
 from ev_finder.retrieval import bm25_hybrid_search
 
@@ -64,11 +64,11 @@ def get_db() -> Generator[Session, None, None]:
 
 
 def get_extractor() -> QueryExtractor:
-    return LangChainQueryExtractor(build_chat_model(get_settings()))
+    return LangChainQueryExtractor(*build_chat_models(get_settings()))
 
 
 def get_generator() -> AnswerGenerator:
-    return LangChainAnswerGenerator(build_chat_model(get_settings()))
+    return LangChainAnswerGenerator(*build_chat_models(get_settings()))
 
 
 def get_retriever() -> RetrieverFn:

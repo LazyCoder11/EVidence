@@ -1,6 +1,6 @@
 import pytest
 
-from ev_finder.vehicles import find_vehicles, resolve_vehicle
+from ev_finder.vehicles import find_model_year, find_vehicles, resolve_vehicle
 
 
 @pytest.mark.parametrize(
@@ -41,3 +41,19 @@ def test_resolve_vehicle(make: str | None, model: str | None, expected: object) 
 )
 def test_find_vehicles(question: str, expected: list[str]) -> None:
     assert sorted(v.model for v in find_vehicles(question)) == sorted(expected)
+
+
+@pytest.mark.parametrize(
+    ("question", "year"),
+    [
+        ("Do 2025 Model 3 owners report steering problems?", 2025),
+        ("Is my 2022 Chevrolet Bolt EUV safe?", 2022),
+        ("Ioniq 5 N 2025 recalls", 2025),
+        ("my Model 3 (2021) won't start", 2021),
+        ("Did the Model 3 get worse after 2023?", None),
+        ("Compare the 2022 Ioniq 5 and the 2023 Ioniq 5", None),
+        ("Ioniq 5 recalls", None),
+    ],
+)
+def test_model_year_next_to_the_car(question: str, year: int | None) -> None:
+    assert find_model_year(question) == year
